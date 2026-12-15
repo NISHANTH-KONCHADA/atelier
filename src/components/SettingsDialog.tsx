@@ -68,7 +68,7 @@ function AiForm({ ai, onClose, onSaved }: FormProps) {
       const saved = await api.saveSettings(form)
       onSaved(saved.ai)
       setApiKey('')
-      return saved.error ? { text: saved.error, tone: 'bad' } : { text: 'Connected. You can tailor resumes now.', tone: 'ok' }
+      return saved.error ? { text: saved.error, tone: 'bad' } : { text: `Connected. The model answered in ${saved.seconds.toFixed(1)} seconds.`, tone: 'ok' }
     })
   }
 

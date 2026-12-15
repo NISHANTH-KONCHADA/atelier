@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { ResumeMeta } from '../../shared/types'
 import { KNOWLEDGE_ID, MASTER_ID } from '../common'
+import { Link } from '../router'
 import { ChevronIcon, CopyIcon, FolderIcon, LogoMark, PencilIcon, SearchIcon, SettingsIcon, SparklesIcon, TrashIcon } from './icons'
 
 interface Actions {
@@ -107,9 +108,9 @@ export function Sidebar({ resumes, activeId, pendingKnowledge, onTailor, onSetti
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-name">
+        <Link href="/" className="brand-name" title="Atelier home">
           <LogoMark /> Atelier
-        </span>
+        </Link>
         <button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={onSettings}>
           <SettingsIcon />
         </button>
@@ -167,6 +168,9 @@ export function Sidebar({ resumes, activeId, pendingKnowledge, onTailor, onSetti
           </>
         )}
       </nav>
+      <Link href="/docs" className="sidebar-link">
+        How to use Atelier
+      </Link>
     </aside>
   )
 }

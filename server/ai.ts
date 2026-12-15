@@ -7,6 +7,10 @@ export interface ChatMessage {
 }
 
 const TIMEOUT_MS = 240_000
+const RETRY_DELAYS_MS = [1500, 4000]
+const OVERLOADED_STATUSES = new Set([500, 502, 503, 504, 529])
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 function providerError(body: unknown): string | null {
   const error = (Array.isArray(body) ? body[0] : body)?.error
@@ -14,37 +18,54 @@ function providerError(body: unknown): string | null {
   return typeof error?.message === 'string' ? error.message : null
 }
 
-async function call(settings: AiConfig, route: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
+async function call(settings: AiConfig, route: string, init: RequestInit, signal?: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<unknown> {
   const url = `${settings.baseUrl.replace(/\/+$/, '')}/${route}`
-  const timeout = AbortSignal.timeout(TIMEOUT_MS)
-  const response = await fetch(url, {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  const request = {
     ...init,
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
       'Content-Type': 'application/json',
       ...(settings.apiKey ? { Authorization: `Bearer ${settings.apiKey}` } : {}),
     },
-  }).catch((error: Error) => {
-    if (signal?.aborted) throw error
-    throw new HttpError(502, `Could not reach ${url} (${error.name === 'TimeoutError' ? 'timed out' : error.message})`)
-  })
-  const text = await response.text()
-  let body: unknown = null
-  try {
-    body = JSON.parse(text)
-  } catch {}
-  if (!response.ok) {
-    throw new HttpError(502, `AI provider error ${response.status}: ${providerError(body) ?? (text.slice(0, 300) || response.statusText)}`)
   }
-  return body
+  for (let attempt = 0; ; attempt++) {
+    let status: number
+    let text: string
+    try {
+      const response = await fetch(url, request)
+      status = response.status
+      text = await response.text()
+    } catch (error) {
+      if (signal?.aborted) throw error
+      if (timeout.aborted) {
+        const seconds = Math.round(timeoutMs / 1000)
+        throw new HttpError(504, `The model did not answer within ${seconds} seconds. It may be overloaded: try again or choose another model.`)
+      }
+      throw new HttpError(502, `Could not reach ${url} (${error instanceof Error ? error.message : 'network error'})`)
+    }
+    if (OVERLOADED_STATUSES.has(status) && attempt < RETRY_DELAYS_MS.length) {
+      await pause(RETRY_DELAYS_MS[attempt])
+      continue
+    }
+    let body: unknown = null
+    try {
+      body = JSON.parse(text)
+    } catch {}
+    if (status < 200 || status >= 300) {
+      throw new HttpError(502, `AI provider error ${status}: ${providerError(body) ?? (text.slice(0, 300) || 'no details given')}`)
+    }
+    return body
+  }
 }
 
-export async function chat(settings: AiConfig, messages: ChatMessage[], signal?: AbortSignal): Promise<string> {
+export async function chat(settings: AiConfig, messages: ChatMessage[], signal?: AbortSignal, timeoutMs?: number): Promise<string> {
   const body = (await call(
     settings,
     'chat/completions',
     { method: 'POST', body: JSON.stringify({ model: settings.model, messages }) },
     signal,
+    timeoutMs,
   )) as { choices?: { message?: { content?: unknown } }[] } | null
   const content = body?.choices?.[0]?.message?.content
   if (typeof content !== 'string' || !content.trim()) throw new HttpError(502, 'The AI provider returned an empty response')

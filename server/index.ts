@@ -37,6 +37,7 @@ const HOST = '127.0.0.1'
 const DIST = path.join(ROOT, 'dist')
 const MCP_URL = `http://localhost:${PORT}/mcp`
 const MAX_BODY_BYTES = 2_000_000
+const MODEL_TEST_TIMEOUT_MS = 25_000
 const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/
 const LOOPBACK_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 const CONTENT_TYPES: Record<string, string> = {
@@ -45,6 +46,7 @@ const CONTENT_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.map': 'application/json',
+  '.woff2': 'font/woff2',
 }
 
 let vite: ViteDevServer | null = null
@@ -174,7 +176,7 @@ async function api(req: Req, res: Res, pathname: string, query: URLSearchParams)
   switch (`${req.method} ${pathname}`) {
     case 'GET /api/info': {
       const [ai, pending] = await Promise.all([loadAi(), listPending()])
-      const info: AppInfo = { engine, ai: publicSettings(ai), mcpUrl: MCP_URL, pendingKnowledge: pending.length }
+      const info: AppInfo = { engine, ai: publicSettings(ai), mcpUrl: MCP_URL, pendingKnowledge: pending.length, accounts: false }
       return json(res, 200, info)
     }
     case 'GET /api/resumes':
@@ -184,10 +186,11 @@ async function api(req: Req, res: Res, pathname: string, query: URLSearchParams)
     case 'PUT /api/settings': {
       const settings = await settingsFrom(await readBody(req))
       await saveAi(settings)
+      const started = Date.now()
       const error = settings.model
-        ? await chat(settings, [{ role: 'user', content: 'Reply with the single word: ok' }]).then(() => null, errorMessage)
+        ? await chat(settings, [{ role: 'user', content: 'Reply with the single word: ok' }], undefined, MODEL_TEST_TIMEOUT_MS).then(() => null, errorMessage)
         : 'Choose a model.'
-      return json(res, 200, { ai: publicSettings(settings), error })
+      return json(res, 200, { ai: publicSettings(settings), error, seconds: (Date.now() - started) / 1000 })
     }
     case 'GET /api/knowledge': {
       const [stored, pending] = await Promise.all([readKnowledge(), listPending()])

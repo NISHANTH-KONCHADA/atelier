@@ -47,6 +47,7 @@ export interface AppInfo {
   ai: AiSettings
   mcpUrl: string
   pendingKnowledge: number
+  accounts: boolean
 }
 
 export interface TailorRequest {

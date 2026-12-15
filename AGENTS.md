@@ -22,7 +22,7 @@ There is no test suite. Verify changes with `npm run typecheck`, `npm run build`
 
 - `server/` is a Node HTTP server bound to 127.0.0.1.
   - `index.ts` routes and static files, `store.ts` files on disk, `latex.ts` compilation, `ai.ts` OpenAI-compatible client, `tailor.ts` the tailoring agent, `settings.ts` AI settings and agent tokens, `mcp.ts` the MCP tools and the `/mcp` endpoint.
-- `src/` is the React app. `App.tsx` owns the resume list, routing by URL hash and dialogs. `components/Workspace.tsx` owns one open resume (editor, compile, preview), `components/KnowledgeBase.tsx` the knowledge base page, and `useAutosave.ts` the debounced save both of them use.
+- `src/` is the React app. `main.tsx` picks the page from the URL path (`router.tsx`): `/` landing, `/docs`, `/login`, and `/app` or `/app/<resume id>` for the workspace, which is loaded lazily. `site/` holds the public pages and their stylesheet. `App.tsx` owns the resume list and dialogs. `components/Workspace.tsx` owns one open resume (editor, compile, preview), `components/KnowledgeBase.tsx` the knowledge base page, and `useAutosave.ts` the debounced save both of them use.
 - `shared/types.ts` holds the types used by both sides.
 - `templates/master.tex` is the starter resume copied into a new data folder.
 - `data/` is the user's data and is git-ignored. Never commit it or copy its contents into the repository.
@@ -37,6 +37,8 @@ There is no test suite. Verify changes with `npm run typecheck`, `npm run build`
 - Settings, including the API key and hashed agent tokens, live outside the project in `~/.config/atelier/settings.json` so they cannot be committed or synced with the data.
 - The tailoring prompt in `server/tailor.ts` forbids inventing facts: the source resume and the knowledge base are the only allowed sources. `unsupportedFacts` flags numbers and URLs found in neither. Keep both when changing the prompt.
 - Agent-added knowledge is deliberately kept out of `knowledge.md` until the user accepts it in the UI, so an agent's unreviewed claim cannot reach a resume.
+- `AppInfo.accounts` is false in this local build, so the landing page links straight to `/app` and `/login` explains that no sign-in is needed. The hosted version sets it to true.
+- `server/ai.ts` retries overloaded responses (5xx) twice before failing, and the settings test gives up after 25 seconds.
 - `/mcp` requires a bearer token created under Settings, Agent access. Tokens are stored as SHA-256 hashes.
 - New dependencies: install with `npm install --before=<date a week ago>` so only versions older than 7 days are picked.
 - The plan is a hosted multi-user version on Cloudflare Workers and D1 with the compiler on a separate container host. Keep new server logic free of Node-only APIs where practical, and keep storage and compilation behind the functions in `store.ts` and `latex.ts`.

@@ -48,7 +48,7 @@ export const api = {
   revokeToken: (id: string) => request<{ ok: true }>(`tokens/${id}`, 'DELETE'),
   saveKnowledge: (text: string, keepalive = false) => request<{ ok: true }>('knowledge', 'PUT', { text }, keepalive),
   models: (form: AiForm) => request<{ models: string[] }>('models', 'POST', form),
-  saveSettings: (form: AiForm) => request<{ ai: AiSettings; error: string | null }>('settings', 'PUT', form),
+  saveSettings: (form: AiForm) => request<{ ai: AiSettings; error: string | null; seconds: number }>('settings', 'PUT', form),
 
   async tailor(body: TailorRequest, onEvent: (event: TailorEvent) => void, signal: AbortSignal): Promise<void> {
     const response = await fetch('/api/tailor', {

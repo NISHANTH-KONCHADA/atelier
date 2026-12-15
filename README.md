@@ -26,7 +26,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:4747. A starter resume is created for you; replace it with your own LaTeX.
+Open http://localhost:4747 and press "Open Atelier". A starter resume is created for you; replace it with your own LaTeX. The same address also serves a short guide at `/docs`.
 
 ## Connecting an AI model
 

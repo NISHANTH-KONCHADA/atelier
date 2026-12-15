@@ -9,16 +9,18 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { Sidebar } from './components/Sidebar'
 import { TailorDialog } from './components/TailorDialog'
 import { Workspace } from './components/Workspace'
+import { navigate, usePath } from './router'
 
 type FolderEdit = { resume: ResumeMeta } | { folder: string }
 
 const TOAST_MS = 8000
-const routeId = (): string => decodeURIComponent(window.location.hash.slice(1)) || MASTER_ID
+const APP_PATH = '/app'
+const routeId = (path: string): string => decodeURIComponent(path.slice(APP_PATH.length + 1)) || MASTER_ID
 
 export function App() {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [resumes, setResumes] = useState<ResumeMeta[] | null>(null)
-  const [route, setRoute] = useState(routeId)
+  const route = routeId(usePath())
   const [dialog, setDialog] = useState<'tailor' | 'settings' | null>(null)
   const [doomed, setDoomed] = useState<ResumeMeta | null>(null)
   const [folderEdit, setFolderEdit] = useState<FolderEdit | null>(null)
@@ -41,14 +43,9 @@ export function App() {
       },
       (error) => setToast(errorText(error)),
     )
-    const onHash = () => setRoute(routeId())
     const onFocus = () => void api.info().then(setInfo, () => {})
-    window.addEventListener('hashchange', onHash)
     window.addEventListener('focus', onFocus)
-    return () => {
-      window.removeEventListener('hashchange', onHash)
-      window.removeEventListener('focus', onFocus)
-    }
+    return () => window.removeEventListener('focus', onFocus)
   }, [])
 
   useEffect(() => {
@@ -62,9 +59,7 @@ export function App() {
   const active = resumes.find((resume) => resume.id === route)
   const activeId = route === KNOWLEDGE_ID || active ? route : MASTER_ID
   const folders = [...new Set(resumes.map((resume) => resume.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b))
-  const select = (id: string) => {
-    window.location.hash = id
-  }
+  const select = (id: string) => navigate(id === MASTER_ID ? APP_PATH : `${APP_PATH}/${id}`)
   const refresh = async () => setResumes(await api.list())
   const attempt = (task: () => Promise<void>) => void task().catch((error) => setToast(errorText(error)))
 
