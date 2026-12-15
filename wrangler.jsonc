@@ -21,6 +21,7 @@
   "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "COMPILER_URL": "https://atelier-compiler.onrender.com",
-    "GITHUB_CLIENT_ID": "Ov23lioix2qc7QCxBZXN"
+    "GITHUB_CLIENT_ID": "Ov23lioix2qc7QCxBZXN",
+    "GOOGLE_CLIENT_ID": "926686422214-knprkdad3dfbnqpircrv16a5hl5aa3ka.apps.googleusercontent.com"
   }
 }
