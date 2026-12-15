@@ -3,6 +3,7 @@ import { trackSpotlight, useSite, useHashScroll, useReveal } from './effects'
 import { agentDemo, agentHub } from './AgentDemo'
 import { Hero } from './Hero'
 import { mcpConfig } from './mcp'
+import { Showcase } from './Showcase'
 import { SiteFooter, SiteNav } from './SiteChrome'
 import './site.css'
 
@@ -59,8 +60,9 @@ export function Landing() {
 
   return (
     <div className="site">
-      <SiteNav needsSignIn={needsSignIn} />
+      <SiteNav needsSignIn={needsSignIn} active="home" />
       <Hero start={start} startLabel={startLabel} />
+      <Showcase />
 
       <section className="band" id="how">
         <p className="eyebrow" data-reveal>
@@ -118,11 +120,9 @@ export function Landing() {
       </section>
 
       <section className="band closing" data-reveal>
-        <h2>
-          Start with the resume <em>you already have.</em>
-        </h2>
+        <h2>Start with the resume you already have.</h2>
         <div className="hero-actions">
-          <Link href={start} className="button primary large">
+          <Link href={start} className="cta">
             {startLabel}
           </Link>
           <Link href="/docs" className="button large">

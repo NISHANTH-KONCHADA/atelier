@@ -117,7 +117,7 @@ export function Docs() {
 
   return (
     <div className="site">
-      <SiteNav needsSignIn={needsSignIn} />
+      <SiteNav needsSignIn={needsSignIn} active="docs" />
       <div className="docs">
         <nav className="docs-nav" aria-label="Docs">
           {list.map((section) => (

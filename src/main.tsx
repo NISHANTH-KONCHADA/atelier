@@ -1,6 +1,5 @@
 import '@fontsource-variable/inter'
-import '@fontsource/instrument-serif/400.css'
-import '@fontsource/instrument-serif/400-italic.css'
+import '@fontsource-variable/doto/full.css'
 import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { navigate, usePath } from './router'

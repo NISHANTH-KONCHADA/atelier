@@ -1,18 +1,28 @@
 import { LogoMark } from '../components/icons'
 import { Link } from '../router'
 
-export function SiteNav({ needsSignIn }: { needsSignIn: boolean }) {
+interface NavProps {
+  needsSignIn: boolean
+  active: 'home' | 'docs'
+}
+
+export function SiteNav({ needsSignIn, active }: NavProps) {
   return (
     <header className="site-nav">
-      <Link href="/" className="site-brand">
-        <LogoMark /> Atelier
+      <Link href="/" className="nav-logo" aria-label="Atelier home">
+        <LogoMark />
       </Link>
       <nav aria-label="Site">
+        <Link href="/" aria-current={active === 'home' ? 'page' : undefined}>
+          Home
+        </Link>
         <a href="/#how">How it works</a>
         <a href="/#agents">For agents</a>
-        <Link href="/docs">Docs</Link>
+        <Link href="/docs" aria-current={active === 'docs' ? 'page' : undefined}>
+          Docs
+        </Link>
       </nav>
-      <Link href={needsSignIn ? '/login' : '/app'} className="button primary">
+      <Link href={needsSignIn ? '/login' : '/app'} className="nav-action">
         {needsSignIn ? 'Sign in' : 'Open Atelier'}
       </Link>
     </header>

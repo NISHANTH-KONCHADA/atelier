@@ -1,102 +1,90 @@
-import { useRef } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from '../router'
-import { useTilt } from './effects'
+import { Backdrop } from './Backdrop'
+import { BRAND_PATHS, EVEN_ODD_BRANDS } from './brands'
+import { prefersStillness } from './effects'
 
 interface Props {
   start: string
   startLabel: string
 }
 
-const CODE_LINES = [42, 78, 64, 0, 52, 88, 71, 60, 0, 46, 82, 58]
-const PAPER_LINES = [
-  { width: 92, moved: false },
-  { width: 84, moved: true },
-  { width: 76, moved: false },
-  { width: 88, moved: true },
-  { width: 70, moved: false },
-  { width: 80, moved: true },
-]
+interface Stat {
+  glyph: string
+  label: string
+  count?: number
+  text?: string
+}
 
-const mock = (
-  <>
-    <div className="mock-bar">
-      <i />
-      <i />
-      <i />
-      <span>Acme, Backend Engineer</span>
-    </div>
-    <div className="mock-body">
-      <div className="mock-side">
-        <b />
-        <span />
-        <span className="active" />
-        <span />
-        <span />
-      </div>
-      <div className="mock-code">
-        {CODE_LINES.map((width, index) => <span key={index} className={width === 0 ? 'blank' : undefined} style={{ width: `${width}%` }} />)}
-      </div>
-      <div className="mock-paper">
-        <b />
-        <em />
-        <hr />
-        {PAPER_LINES.slice(0, 3).map((line, index) => (
-          <span key={index} className={line.moved ? 'moved' : undefined} style={{ width: `${line.width}%`, animationDelay: `${index * 0.5}s` }} />
-        ))}
-        <hr />
-        {PAPER_LINES.slice(3).map((line, index) => (
-          <span key={index} className={line.moved ? 'moved' : undefined} style={{ width: `${line.width}%`, animationDelay: `${1.5 + index * 0.5}s` }} />
-        ))}
-      </div>
-    </div>
-    <div className="mock-job">
-      <strong>Job description</strong>
-      <span />
-      <span />
-      <span />
-    </div>
-    <div className="mock-note">
-      <strong>6 changes</strong> 2 gaps listed
-    </div>
-  </>
-)
+const AGENTS = ['Devin', 'Claude', 'Cursor']
+const STATS: Stat[] = [
+  { glyph: '{}', count: 6, label: 'Agent tools' },
+  { glyph: '*', count: 4, label: 'AI providers built in' },
+  { glyph: '$', text: '$0', label: 'Free to use' },
+  { glyph: '#', text: 'MIT', label: 'Open source' },
+]
+const COUNT_MS = 1500
+const COUNT_DELAY_MS = 520
+const STAT_STAGGER_SECONDS = 0.08
+
+const delay = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties
+
+function Count({ to, wait }: { to: number; wait: number }) {
+  const [shown, setShown] = useState(() => (prefersStillness() ? to : 0))
+
+  useEffect(() => {
+    if (prefersStillness()) return
+    let frame = 0
+    const start = performance.now() + wait
+    const step = (now: number) => {
+      const progress = Math.min(1, Math.max(0, (now - start) / COUNT_MS))
+      setShown(Math.round(to * (1 - (1 - progress) ** 3)))
+      if (progress < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [to, wait])
+
+  return <>{shown}</>
+}
 
 export function Hero({ start, startLabel }: Props) {
-  const stage = useRef<HTMLElement>(null)
-  const subject = useRef<HTMLDivElement>(null)
-  useTilt(stage, subject)
-
   return (
-    <section className="hero" ref={stage}>
-      <div className="aurora" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
-      <svg className="thread" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path pathLength={1} d="M-20 300 C 180 120, 320 380, 520 250 S 860 90, 1220 210" />
-      </svg>
+    <section className="hero">
+      <Backdrop />
       <div className="hero-copy">
-        <p className="eyebrow">LaTeX resumes, tailored by AI, checked by you</p>
-        <h1>
-          Resumes, <em>made to measure.</em>
-        </h1>
-        <p className="hero-lead">
-          Write down everything you have done, once. For every job, Atelier cuts a resume from it, compiles the PDF, and shows you exactly
-          what it changed. It may only use what you wrote.
-        </p>
-        <div className="hero-actions">
-          <Link href={start} className="button primary large">
-            {startLabel}
-          </Link>
-          <Link href="/docs" className="button large">
-            How to use it
-          </Link>
+        <div className="trust anim" style={delay(0.05)}>
+          {AGENTS.map((name) => (
+            <span key={name} className="trust-logo">
+              <svg viewBox="0 0 24 24" fill="currentColor" fillRule={EVEN_ODD_BRANDS.has(name) ? 'evenodd' : undefined} aria-hidden="true">
+                <path d={BRAND_PATHS[name]} />
+              </svg>
+            </span>
+          ))}
+          <span className="trust-pill">Connects to your AI agents over MCP</span>
         </div>
+        <h1 className="headline">
+          <span>Resumes,</span>
+          <span>Made To Measure</span>
+        </h1>
+        <p className="hero-lead anim" style={delay(0.28)}>
+          Keep one record of everything you have done. For every job, Atelier cuts a resume from it and shows you exactly what it changed.
+        </p>
+        <Link href={start} className="cta anim" style={delay(0.4)}>
+          {startLabel}
+        </Link>
       </div>
-      <div className="mock" ref={subject} aria-hidden="true">
-        {mock}
-      </div>
+      <ul className="stats">
+        {STATS.map((stat, index) => (
+          <li key={stat.label} className="anim" style={delay(0.5 + index * STAT_STAGGER_SECONDS)}>
+            <span className="stat-glyph" aria-hidden="true">
+              {stat.glyph}
+            </span>
+            <strong>{stat.count === undefined ? stat.text : <Count to={stat.count} wait={COUNT_DELAY_MS + index * 90} />}</strong>
+            <span>{stat.label}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

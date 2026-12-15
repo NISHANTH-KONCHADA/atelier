@@ -5,7 +5,7 @@ import { api } from '../api'
 const MAX_TILT_DEGREES = 5
 let info: Promise<AppInfo> | null = null
 
-const prefersStillness = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const prefersStillness = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export interface Site {
   hosted: boolean
