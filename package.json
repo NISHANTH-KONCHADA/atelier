@@ -8,7 +8,8 @@
     "build": "vite build",
     "start": "vite build && node server/node/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -31,7 +32,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.1"
   },
   "license": "MIT",
   "description": "Local-first LaTeX resume workspace: a knowledge base about you, AI tailoring for each job, and an MCP server for agents."
