@@ -6,12 +6,13 @@ Local-first web app that keeps LaTeX resumes in one place, compiles them to PDF,
 
 - `npm start` builds the frontend and serves the app at http://localhost:4747.
 - `npm run dev` runs the same server with Vite middleware and hot reload.
-- `npm run typecheck` runs `tsc --noEmit` over `src`, `server` and `shared`.
+- `npm run typecheck` runs `tsc --noEmit` over `src`, `server`, `shared` and `test`.
+- `npm test` runs the tests in `test/`.
 - `npm run build` builds the frontend into `dist/`.
 
 Environment variables: `PORT`, `ATELIER_DATA` (data folder, default `./data`), `ATELIER_CONFIG` (settings folder, default `~/.config/atelier`).
 
-There is no test suite. Verify changes with `npm run typecheck`, `npm run build`, and by exercising the app. Never test against the user's real data: start a second instance with `PORT`, `ATELIER_DATA` and `ATELIER_CONFIG` pointing at a temporary folder, and point its AI settings at a stand-in server instead of spending a real API key.
+Verify changes with `npm run typecheck`, `npm test` and `npm run build`. The tests start a real server on a free port with a temporary data and settings folder, and a stand-in LLM, so they never touch the user's data or spend an API key (`test/helpers.ts`). Tests that need a PDF are skipped when Tectonic is missing. The frontend has no automated tests; exercise it in a browser, and do that against a second instance too: set `PORT`, `ATELIER_DATA` and `ATELIER_CONFIG` to a temporary folder rather than using the real one.
 
 ## Requirements
 

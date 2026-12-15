@@ -7,7 +7,8 @@
     "dev": "node server/node/main.ts --dev",
     "build": "vite build",
     "start": "vite build && node server/node/main.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

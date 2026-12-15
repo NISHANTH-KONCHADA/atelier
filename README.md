@@ -88,6 +88,7 @@ Set `ATELIER_DATA` or `ATELIER_CONFIG` to keep these elsewhere, and `PORT` to ch
 ```bash
 npm run dev        # server with hot reload
 npm run typecheck  # TypeScript check
+npm test           # API and MCP tests against a throwaway data folder
 npm run build      # production build of the frontend
 ```
 
