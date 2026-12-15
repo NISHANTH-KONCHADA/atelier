@@ -22,8 +22,9 @@ Verify changes with `npm run typecheck`, `npm test` and `npm run build`. The tes
 ## Layout
 
 - `server/core/` is the application. It is written against web-standard `Request` and `Response` and uses no Node-only APIs, so it can also run on Cloudflare Workers.
-  - `app.ts` routes, `platform.ts` the interfaces a host must provide (`Platform`, `Store`), `resumes.ts` resume ids and folders, `latex.ts` turning compiler output into problems, `ai.ts` the OpenAI-compatible client, `tailor.ts` the tailoring agent, `tokens.ts` agent tokens, `mcp.ts` the MCP tools and the `/mcp` endpoint.
+  - `app.ts` routes, `platform.ts` the interfaces a host must provide (`Platform`, `Store`), `resumes.ts` resume ids and folders, `latex.ts` turning compiler output into problems, `ai.ts` the OpenAI-compatible client, `tailor.ts` the tailoring agent, `tokens.ts` agent tokens, `mcp.ts` the MCP tools and the `/mcp` endpoint, `remote.ts` a client for the compiler service, `signing.ts` the Ed25519 request signatures it uses.
 - `server/node/` runs the core on this computer. `main.ts` is the HTTP server on 127.0.0.1 with static files and the Vite dev middleware, `files.ts` stores everything as files in `data/`, `settings.ts` is the settings file, `tectonic.ts` runs the local PDF engine.
+- `compiler/` is a standalone PDF service for the hosted version: `server.ts` accepts signed `POST /compile` requests and runs Tectonic, `Dockerfile` builds its image (build from the repository root), `warmup.ts` compiles the files in `warmup/` during the image build so common LaTeX packages are already cached, and `keys.ts` prints a new key pair. `render.yaml` deploys it on Render. It is not used when Atelier runs locally.
 - `src/` is the React app. `main.tsx` picks the page from the URL path (`router.tsx`): `/` landing, `/docs`, `/login`, and `/app` or `/app/<resume id>` for the workspace, which is loaded lazily. `site/` holds the public pages and their stylesheet. `App.tsx` owns the resume list and dialogs. `components/Workspace.tsx` owns one open resume (editor, compile, preview), `components/KnowledgeBase.tsx` the knowledge base page, and `useAutosave.ts` the debounced save both of them use.
 - `shared/types.ts` holds the types used by both sides.
 - `templates/master.tex` is the starter resume copied into a new data folder.
@@ -41,6 +42,8 @@ Verify changes with `npm run typecheck`, `npm test` and `npm run build`. The tes
 - Agent-added knowledge is deliberately kept out of `knowledge.md` until the user accepts it in the UI, so an agent's unreviewed claim cannot reach a resume.
 - `AppInfo.accounts` is false in this local build, so the landing page links straight to `/app` and `/login` explains that no sign-in is needed. The hosted version sets it to true.
 - `server/core/ai.ts` retries overloaded responses (5xx) twice before failing, and the settings test gives up after 25 seconds.
+- The compiler service holds only a public key, so it has nothing worth stealing even though it compiles untrusted LaTeX. The private key belongs to the app that calls it. Never give the compiler any other secret.
+- Measured locally with Docker limits matching Render's free plan (0.1 CPU, 512 MB): a resume takes 30 to 80 seconds to compile and memory is not a constraint. At 0.5 CPU it takes about 4 seconds.
 - `/mcp` requires a bearer token created under Settings, Agent access. Tokens are stored as SHA-256 hashes.
 - New dependencies: install with `npm install --before=<date a week ago>` so only versions older than 7 days are picked.
 - A hosted multi-user version on Cloudflare Workers and D1 is planned as a second adapter next to `server/node/`. It will implement `Platform` with sign-in, per-user storage and a remote compiler. Anything that belongs to a user must go through the `Store` a request was given, never through module-level state in `server/core/`.

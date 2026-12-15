@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: atelier-compiler
+    runtime: docker
+    plan: free
+    dockerfilePath: ./compiler/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: COMPILER_PUBLIC_KEY
+        sync: false

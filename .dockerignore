@@ -1,0 +1,5 @@
+*
+!compiler
+!server/core
+!server/node/tectonic.ts
+!templates/master.tex

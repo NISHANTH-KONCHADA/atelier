@@ -30,11 +30,11 @@ function run(args: string[], cwd: string, timeoutMs: number): Promise<{ code: nu
   })
 }
 
-export async function compileTex(tex: string): Promise<CompileOutput> {
+export async function compileTex(tex: string, timeoutMs = TIMEOUT_MS): Promise<CompileOutput> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'atelier-'))
   try {
     await Promise.all([fs.writeFile(path.join(dir, 'resume.tex'), tex), fs.writeFile(path.join(dir, 'build.tex'), PDFTEX_COMPAT_WRAPPER)])
-    const { code, output } = await run(['--untrusted', '--keep-logs', '--color', 'never', 'build.tex'], dir, TIMEOUT_MS).catch(() => {
+    const { code, output } = await run(['--untrusted', '--keep-logs', '--color', 'never', 'build.tex'], dir, timeoutMs).catch(() => {
       throw new HttpError(503, 'Tectonic is not installed. Install it and restart Atelier.')
     })
     const ok = code === 0
