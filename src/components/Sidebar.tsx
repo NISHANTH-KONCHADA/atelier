@@ -15,7 +15,9 @@ interface Props extends Actions {
   resumes: ResumeMeta[]
   activeId: string
   pendingKnowledge: number
+  account: { name: string } | null
   onTailor: () => void
+  onSignOut: () => void
   onSettings: () => void
   onRenameFolder: (folder: string) => void
 }
@@ -86,7 +88,7 @@ function Folder({ name, count, open, onToggle, onRename, children }: FolderProps
   )
 }
 
-export function Sidebar({ resumes, activeId, pendingKnowledge, onTailor, onSettings, onRenameFolder, ...actions }: Props) {
+export function Sidebar({ resumes, activeId, pendingKnowledge, account, onTailor, onSettings, onSignOut, onRenameFolder, ...actions }: Props) {
   const [query, setQuery] = useState('')
   const [closed, setClosed] = useState<string[]>(() => JSON.parse(localStorage.getItem('closedFolders') ?? '[]'))
   const needle = query.trim().toLowerCase()
@@ -168,9 +170,19 @@ export function Sidebar({ resumes, activeId, pendingKnowledge, onTailor, onSetti
           </>
         )}
       </nav>
-      <Link href="/docs" className="sidebar-link">
-        How to use Atelier
-      </Link>
+      <div className="sidebar-foot">
+        <Link href="/docs" className="sidebar-link">
+          How to use Atelier
+        </Link>
+        {account ? (
+          <span className="sidebar-account">
+            <span title={account.name}>{account.name}</span>
+            <button type="button" className="link" onClick={onSignOut}>
+              Sign out
+            </button>
+          </span>
+        ) : null}
+      </div>
     </aside>
   )
 }

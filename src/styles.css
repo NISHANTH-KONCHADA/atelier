@@ -1032,3 +1032,24 @@ textarea {
 .account-row > span:first-child {
   color: var(--muted);
 }
+
+.sidebar-foot {
+  display: grid;
+  flex: none;
+  gap: 4px;
+}
+
+.sidebar-account {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sidebar-account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

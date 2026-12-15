@@ -1,7 +1,7 @@
 import { LogoMark } from '../components/icons'
 import { Link } from '../router'
 
-export function SiteNav({ accounts }: { accounts: boolean }) {
+export function SiteNav({ needsSignIn }: { needsSignIn: boolean }) {
   return (
     <header className="site-nav">
       <Link href="/" className="site-brand">
@@ -12,8 +12,8 @@ export function SiteNav({ accounts }: { accounts: boolean }) {
         <a href="/#agents">For agents</a>
         <Link href="/docs">Docs</Link>
       </nav>
-      <Link href={accounts ? '/login' : '/app'} className="button primary">
-        {accounts ? 'Sign in' : 'Open Atelier'}
+      <Link href={needsSignIn ? '/login' : '/app'} className="button primary">
+        {needsSignIn ? 'Sign in' : 'Open Atelier'}
       </Link>
     </header>
   )

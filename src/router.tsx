@@ -5,11 +5,13 @@ function subscribe(notify: () => void): () => void {
   return () => window.removeEventListener('popstate', notify)
 }
 
-export const usePath = (): string => useSyncExternalStore(subscribe, () => window.location.pathname)
+const currentPath = (): string => window.location.pathname.replace(/\/+$/, '') || '/'
 
-export function navigate(path: string): void {
+export const usePath = (): string => useSyncExternalStore(subscribe, currentPath)
+
+export function navigate(path: string, replace = false): void {
   if (path === window.location.pathname) return
-  window.history.pushState(null, '', path)
+  window.history[replace ? 'replaceState' : 'pushState'](null, '', path)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 

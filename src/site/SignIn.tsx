@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { LogoMark } from '../components/icons'
-import { Link } from '../router'
+import { Link, navigate } from '../router'
 import './site.css'
 
 interface State {
@@ -19,17 +19,6 @@ function Body({ state, failed }: { state: State; failed: boolean }) {
       <>
         <h1>No sign-in needed</h1>
         <p>This copy of Atelier runs on your own computer, and everything in it is already yours.</p>
-        <Link href="/app" className="button primary large wide">
-          Open Atelier
-        </Link>
-      </>
-    )
-  }
-  if (state.signedIn) {
-    return (
-      <>
-        <h1>Welcome back</h1>
-        <p>You are already signed in.</p>
         <Link href="/app" className="button primary large wide">
           Open Atelier
         </Link>
@@ -61,7 +50,11 @@ export function SignIn() {
       .info()
       .then(async (info) => ({ accounts: info.accounts, signedIn: info.user !== null, providers: info.accounts ? await api.providers() : [] }))
       .then(
-        (loaded) => live && setState(loaded),
+        (loaded) => {
+          if (!live) return
+          if (loaded.signedIn) return navigate('/app', true)
+          setState(loaded)
+        },
         () => live && setState(LOCAL),
       )
     return () => {

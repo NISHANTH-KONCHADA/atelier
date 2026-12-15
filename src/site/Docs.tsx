@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useAccounts, useHashScroll } from './effects'
+import { useNeedsSignIn, useHashScroll } from './effects'
 import { SiteFooter, SiteNav } from './SiteChrome'
 import './site.css'
 
@@ -108,12 +108,12 @@ const SECTIONS: Section[] = [
 ]
 
 export function Docs() {
-  const accounts = useAccounts()
+  const needsSignIn = useNeedsSignIn()
   useHashScroll()
 
   return (
     <div className="site">
-      <SiteNav accounts={accounts} />
+      <SiteNav needsSignIn={needsSignIn} />
       <div className="docs">
         <nav className="docs-nav" aria-label="Docs">
           {SECTIONS.map((section) => (

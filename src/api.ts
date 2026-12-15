@@ -9,6 +9,7 @@ import type {
   TailorEvent,
   TailorRequest,
 } from '../shared/types'
+import { navigate } from './router'
 
 export interface AiForm {
   baseUrl: string
@@ -23,6 +24,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown, keepaliv
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   })
   const data = await response.json().catch(() => null)
+  if (response.status === 401) navigate('/login', true)
   if (!response.ok) throw new Error(data?.error ?? `Request failed (${response.status})`)
   return data as T
 }

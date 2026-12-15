@@ -39,7 +39,7 @@ export function App() {
     api
       .info()
       .then(async (loadedInfo) => {
-        if (loadedInfo.accounts && !loadedInfo.user) return navigate('/login')
+        if (loadedInfo.accounts && !loadedInfo.user) return navigate('/login', true)
         setResumes(await api.list())
         setInfo(loadedInfo)
       })
@@ -54,6 +54,12 @@ export function App() {
     const timer = window.setTimeout(() => setToast(null), TOAST_MS)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  const unknownRoute = resumes !== null && route !== KNOWLEDGE_ID && !resumes.some((resume) => resume.id === route)
+
+  useEffect(() => {
+    if (unknownRoute) navigate(APP_PATH, true)
+  }, [unknownRoute])
 
   if (!info || !resumes) return <p className="boot">{toast ?? 'Loading…'}</p>
 
@@ -101,6 +107,13 @@ export function App() {
         resumes={resumes}
         activeId={activeId}
         pendingKnowledge={info.pendingKnowledge}
+        account={info.accounts ? info.user : null}
+        onSignOut={() =>
+          attempt(async () => {
+            await api.signOut()
+            window.location.assign('/')
+          })
+        }
         onSelect={select}
         onDuplicate={duplicate}
         onMove={(resume) => setFolderEdit({ resume })}

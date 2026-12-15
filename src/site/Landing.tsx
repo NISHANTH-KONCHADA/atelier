@@ -1,5 +1,5 @@
 import { Link } from '../router'
-import { trackSpotlight, useAccounts, useHashScroll, useReveal } from './effects'
+import { trackSpotlight, useNeedsSignIn, useHashScroll, useReveal } from './effects'
 import { Hero } from './Hero'
 import { SiteFooter, SiteNav } from './SiteChrome'
 import './site.css'
@@ -59,15 +59,15 @@ const CONFIG = `{
 }`
 
 export function Landing() {
-  const accounts = useAccounts()
-  const start = accounts ? '/login' : '/app'
-  const startLabel = accounts ? 'Get started' : 'Open Atelier'
+  const needsSignIn = useNeedsSignIn()
+  const start = needsSignIn ? '/login' : '/app'
+  const startLabel = needsSignIn ? 'Get started' : 'Open Atelier'
   useReveal()
   useHashScroll()
 
   return (
     <div className="site">
-      <SiteNav accounts={accounts} />
+      <SiteNav needsSignIn={needsSignIn} />
       <Hero start={start} startLabel={startLabel} />
 
       <section className="band" id="how">
