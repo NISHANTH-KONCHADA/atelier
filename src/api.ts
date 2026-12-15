@@ -33,6 +33,9 @@ export const errorText = (error: unknown): string => (error instanceof Error ? e
 
 export const api = {
   info: () => request<AppInfo>('info'),
+  providers: () => fetch('/auth/providers').then((response) => response.json() as Promise<string[]>),
+  signOut: () => fetch('/auth/logout', { method: 'POST' }),
+  deleteAccount: () => request<{ ok: true }>('account', 'DELETE'),
   list: () => request<ResumeMeta[]>('resumes'),
   get: (id: string) => request<ResumeDoc>(`resumes/${id}`),
   update: (id: string, patch: { tex?: string; name?: string; folder?: string }, keepalive = false) =>

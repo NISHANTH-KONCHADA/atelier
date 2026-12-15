@@ -1,18 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import type { AiSettings } from '../../shared/types'
 import { api, errorText } from '../api'
+import { AccountPanel } from './AccountPanel'
 import { AgentAccess } from './AgentAccess'
 import { Dialog } from './Dialog'
 
 interface FormProps {
   ai: AiSettings
+  hosted: boolean
   onClose: () => void
   onSaved: (ai: AiSettings) => void
 }
 
-interface Props extends FormProps {
+interface Props extends Omit<FormProps, 'hosted'> {
   mcpUrl: string
+  account: { name: string } | null
 }
+
+type Tab = 'ai' | 'agents' | 'account'
 
 interface Message {
   text: string
@@ -27,7 +32,7 @@ const PROVIDERS = [
   { name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', keys: 'https://console.groq.com/keys' },
 ]
 
-function AiForm({ ai, onClose, onSaved }: FormProps) {
+function AiForm({ ai, hosted, onClose, onSaved }: FormProps) {
   const [baseUrl, setBaseUrl] = useState(ai.baseUrl)
   const [custom, setCustom] = useState(() => !PROVIDERS.some((provider) => provider.baseUrl === ai.baseUrl))
   const [apiKey, setApiKey] = useState('')
@@ -124,7 +129,11 @@ function AiForm({ ai, onClose, onSaved }: FormProps) {
       </div>
       {message ? <p className={`notice ${message.tone}`}>{message.text}</p> : null}
       <footer className="dialog-foot">
-        <span className="hint">The key stays on this computer, outside the project folder, and is only sent to this provider.</span>
+        <span className="hint">
+          {hosted
+            ? 'The key is stored encrypted in your account and is only sent to this provider.'
+            : 'The key stays on this computer, outside the project folder, and is only sent to this provider.'}
+        </span>
         <button type="button" className="button" onClick={onClose}>
           Close
         </button>
@@ -136,8 +145,8 @@ function AiForm({ ai, onClose, onSaved }: FormProps) {
   )
 }
 
-export function SettingsDialog({ ai, mcpUrl, onClose, onSaved }: Props) {
-  const [tab, setTab] = useState<'ai' | 'agents'>('ai')
+export function SettingsDialog({ ai, mcpUrl, account, onClose, onSaved }: Props) {
+  const [tab, setTab] = useState<Tab>('ai')
   return (
     <Dialog title="Settings" onClose={onClose}>
       <div className="tabs dialog-tabs" role="tablist">
@@ -147,8 +156,15 @@ export function SettingsDialog({ ai, mcpUrl, onClose, onSaved }: Props) {
         <button type="button" role="tab" aria-selected={tab === 'agents'} className={tab === 'agents' ? 'tab active' : 'tab'} onClick={() => setTab('agents')}>
           Agent access
         </button>
+        {account ? (
+          <button type="button" role="tab" aria-selected={tab === 'account'} className={tab === 'account' ? 'tab active' : 'tab'} onClick={() => setTab('account')}>
+            Account
+          </button>
+        ) : null}
       </div>
-      {tab === 'ai' ? <AiForm ai={ai} onClose={onClose} onSaved={onSaved} /> : <AgentAccess mcpUrl={mcpUrl} />}
+      {tab === 'ai' ? <AiForm ai={ai} hosted={account !== null} onClose={onClose} onSaved={onSaved} /> : null}
+      {tab === 'agents' ? <AgentAccess mcpUrl={mcpUrl} /> : null}
+      {tab === 'account' && account ? <AccountPanel name={account.name} /> : null}
     </Dialog>
   )
 }

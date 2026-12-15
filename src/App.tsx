@@ -36,13 +36,14 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    Promise.all([api.info(), api.list()]).then(
-      ([loadedInfo, list]) => {
+    api
+      .info()
+      .then(async (loadedInfo) => {
+        if (loadedInfo.accounts && !loadedInfo.user) return navigate('/login')
+        setResumes(await api.list())
         setInfo(loadedInfo)
-        setResumes(list)
-      },
-      (error) => setToast(errorText(error)),
-    )
+      })
+      .catch((error) => setToast(errorText(error)))
     const onFocus = () => void api.info().then(setInfo, () => {})
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
@@ -134,7 +135,7 @@ export function App() {
           }}
         />
       ) : null}
-      {dialog === 'settings' ? <SettingsDialog ai={info.ai} mcpUrl={info.mcpUrl} onClose={() => setDialog(null)} onSaved={(ai) => setInfo({ ...info, ai })} /> : null}
+      {dialog === 'settings' ? <SettingsDialog ai={info.ai} mcpUrl={info.mcpUrl} account={info.accounts ? info.user : null} onClose={() => setDialog(null)} onSaved={(ai) => setInfo({ ...info, ai })} /> : null}
       {folderEdit ? (
         <FolderDialog
           renaming={'folder' in folderEdit}
@@ -148,7 +149,9 @@ export function App() {
         <Dialog title="Delete this resume?" onClose={() => setDoomed(null)}>
           <div className="form">
             <p className="confirm">
-              "{doomed.name}" will be moved to the <code>data/resumes/.trash</code> folder, so you can still get it back from there.
+              {info.accounts
+                ? `"${doomed.name}" will be deleted permanently.`
+                : `"${doomed.name}" will be moved to the data/resumes/.trash folder, so you can still get it back from there.`}
             </p>
             <footer className="dialog-foot">
               <span className="hint" />
