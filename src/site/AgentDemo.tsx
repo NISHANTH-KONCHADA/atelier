@@ -1,4 +1,5 @@
 import { LogoMark } from '../components/icons'
+import { BRAND_PATHS, EVEN_ODD_BRANDS } from './brands'
 
 const LINES = [
   { kind: 'user', text: 'Tailor my resume for this Backend Engineer role at Acme.' },
@@ -9,7 +10,7 @@ const LINES = [
   { kind: 'call', text: 'add_to_knowledge_base' },
   { kind: 'result', text: 'Saved. It waits for your review in Atelier.' },
 ]
-const AGENTS = ['Devin', 'Claude', 'Cursor']
+const AGENTS = ['Devin', 'Claude', 'Cursor', 'OpenAI', 'Gemini']
 const STORES = [
   { name: 'Knowledge base', detail: 'read, search, add for review' },
   { name: 'Resumes', detail: 'list, read, tailor to a job' },
@@ -39,6 +40,9 @@ export const agentHub = (
     <div className="hub-agents">
       {AGENTS.map((name, index) => (
         <span key={name} style={{ animationDelay: `${index * -1.1}s` }}>
+          <svg viewBox="0 0 24 24" fill="currentColor" fillRule={EVEN_ODD_BRANDS.has(name) ? 'evenodd' : undefined}>
+            <path d={BRAND_PATHS[name]} />
+          </svg>
           {name}
         </span>
       ))}

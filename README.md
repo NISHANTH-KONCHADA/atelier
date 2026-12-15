@@ -117,3 +117,5 @@ npm run deploy     # build and deploy the hosted version to Cloudflare
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The agent logos on the landing page come from [Simple Icons](https://simpleicons.org) and [Lobe Icons](https://github.com/lobehub/lobe-icons). They are trademarks of their owners and are shown only to indicate which agents can connect.

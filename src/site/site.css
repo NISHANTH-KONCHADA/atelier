@@ -889,7 +889,10 @@
 }
 
 .hub-agents span {
-  padding: 8px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -1006,7 +1009,9 @@
   }
 
   .hub-agents {
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .hub-wire {
@@ -1020,4 +1025,10 @@
     height: 34%;
     animation-name: fall;
   }
+}
+
+.hub-agents svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
