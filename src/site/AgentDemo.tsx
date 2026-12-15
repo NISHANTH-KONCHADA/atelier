@@ -1,3 +1,4 @@
+import { BorderBeam } from 'border-beam'
 import { LogoMark } from '../components/icons'
 import { BRAND_PATHS, EVEN_ODD_BRANDS } from './brands'
 
@@ -48,11 +49,13 @@ export const agentHub = (
       ))}
     </div>
     <i className="hub-wire" />
-    <div className="hub-core">
-      <LogoMark />
-      <strong>Atelier MCP</strong>
-      <span>your token, checked on every call</span>
-    </div>
+    <BorderBeam size="md" theme="dark" colorVariant="sunset" duration={5}>
+      <div className="hub-core">
+        <LogoMark />
+        <strong>Atelier MCP</strong>
+        <span>your token, checked on every call</span>
+      </div>
+    </BorderBeam>
     <i className="hub-wire" />
     <div className="hub-stores">
       {STORES.map((store) => (
