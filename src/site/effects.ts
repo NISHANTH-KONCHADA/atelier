@@ -3,6 +3,7 @@ import type { AppInfo } from '../../shared/types'
 import { api } from '../api'
 
 const MAX_TILT_DEGREES = 5
+const SECTION_LINE = 0.45
 let info: Promise<AppInfo> | null = null
 
 export const prefersStillness = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -89,6 +90,33 @@ export function trackSpotlight(event: PointerEvent<HTMLElement>): void {
   const box = card.getBoundingClientRect()
   card.style.setProperty('--spot-x', `${event.clientX - box.left}px`)
   card.style.setProperty('--spot-y', `${event.clientY - box.top}px`)
+}
+
+export function useActiveSection<T extends string>(ids: readonly T[]): T | null {
+  const [active, setActive] = useState<T | null>(null)
+
+  useEffect(() => {
+    let frame = 0
+    const measure = () => {
+      const line = window.innerHeight * SECTION_LINE
+      const reached = ids.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line)
+      setActive(reached.at(-1) ?? null)
+    }
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [ids])
+
+  return active
 }
 
 export function useHashScroll(): void {

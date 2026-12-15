@@ -11,7 +11,6 @@
   --faint: #6c6c6c;
   --hover: rgba(255, 255, 255, 0.08);
   --block: #1c1c1f;
-  --pixel: 'Doto Variable', var(--mono);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --soft-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
   position: relative;
@@ -118,9 +117,10 @@
   place-items: center;
   width: 46px;
   height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
-  background: #fff;
-  color: #1c1c1a;
+  background: #0b0b0c;
+  color: #0b0b0c;
   box-shadow: var(--soft-shadow);
   transition: transform 0.2s var(--ease);
 }
@@ -130,8 +130,8 @@
 }
 
 .nav-logo svg {
-  width: 72%;
-  height: 72%;
+  width: 84%;
+  height: 84%;
 }
 
 .site-nav nav {
@@ -163,11 +163,11 @@
   opacity: 0.75;
 }
 
-.site-nav nav a[aria-current='page'] {
+.site-nav nav a[aria-current] {
   opacity: 1;
 }
 
-.site-nav nav a[aria-current='page']::after {
+.site-nav nav a[aria-current]::after {
   content: '';
   position: absolute;
   bottom: 4px;

@@ -3,7 +3,7 @@ import { Link } from '../router'
 
 interface NavProps {
   needsSignIn: boolean
-  active: 'home' | 'docs'
+  active: 'home' | 'how' | 'agents' | 'docs'
 }
 
 export function SiteNav({ needsSignIn, active }: NavProps) {
@@ -16,8 +16,12 @@ export function SiteNav({ needsSignIn, active }: NavProps) {
         <Link href="/" aria-current={active === 'home' ? 'page' : undefined}>
           Home
         </Link>
-        <a href="/#how">How it works</a>
-        <a href="/#agents">For agents</a>
+        <a href="/#how" aria-current={active === 'how' ? 'location' : undefined}>
+          How it works
+        </a>
+        <a href="/#agents" aria-current={active === 'agents' ? 'location' : undefined}>
+          For agents
+        </a>
         <Link href="/docs" aria-current={active === 'docs' ? 'page' : undefined}>
           Docs
         </Link>

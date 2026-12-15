@@ -1,5 +1,5 @@
 import { Link } from '../router'
-import { trackSpotlight, useSite, useHashScroll, useReveal } from './effects'
+import { trackSpotlight, useActiveSection, useHashScroll, useReveal, useSite } from './effects'
 import { agentDemo, agentHub } from './AgentDemo'
 import { Hero } from './Hero'
 import { mcpConfig } from './mcp'
@@ -51,7 +51,10 @@ const FEATURES = [
 
 const TOOLS = ['read_knowledge_base', 'search_knowledge_base', 'add_to_knowledge_base', 'list_resumes', 'get_resume', 'tailor_resume']
 
+const NAV_SECTIONS = ['how', 'agents'] as const
+
 export function Landing() {
+  const section = useActiveSection(NAV_SECTIONS)
   const { needsSignIn } = useSite()
   const start = needsSignIn ? '/login' : '/app'
   const startLabel = needsSignIn ? 'Get started' : 'Open Atelier'
@@ -60,7 +63,7 @@ export function Landing() {
 
   return (
     <div className="site">
-      <SiteNav needsSignIn={needsSignIn} active="home" />
+      <SiteNav needsSignIn={needsSignIn} active={section ?? 'home'} />
       <Hero start={start} startLabel={startLabel} />
       <Showcase />
 
