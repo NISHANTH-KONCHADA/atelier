@@ -44,7 +44,7 @@ export function createCloudApp({ db, cipher, compile, providers, starterTex }: C
     const secret = readCookie(request, SESSION_COOKIE)
     return secret ? sessionUser(db, secret) : null
   }
-  const app = createApp({ accounts: true, engine: 'Tectonic', userFor: currentUser, storeFor, findToken: (hash) => findAgent(db, hash), compile })
+  const app = createApp({ accounts: true, engine: 'Tectonic', starterTex, userFor: currentUser, storeFor, findToken: (hash) => findAgent(db, hash), compile })
 
   async function auth(request: Request, url: URL): Promise<Response> {
     const [, , providerId, step] = url.pathname.split('/')

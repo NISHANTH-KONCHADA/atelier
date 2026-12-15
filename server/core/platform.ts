@@ -67,6 +67,7 @@ export interface Store {
 export interface Platform {
   accounts: boolean
   engine: string | null
+  starterTex: string
   userFor(request: Request): Promise<User | null>
   storeFor(user: User): Store
   findToken(hash: string): Promise<{ user: User; token: AgentToken } | null>

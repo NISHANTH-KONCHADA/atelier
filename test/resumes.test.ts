@@ -95,3 +95,19 @@ test('the knowledge base is stored as written', async () => {
   assert.equal((await atelier.call('knowledge', 'PUT', { text })).status, 200)
   assert.deepEqual((await atelier.call('knowledge')).body, { text, pending: [] })
 })
+
+test('a new resume starts from the starter template or from another resume', async () => {
+  const blank = (await atelier.call('resumes', 'POST', { name: ' Data engineer ', folder: 'Data' })).body
+  assert.equal(blank.name, 'Data engineer')
+  assert.equal(blank.folder, 'Data')
+  assert.equal(blank.sourceId, null)
+  assert.match((await atelier.call(`resumes/${blank.id}`)).body.tex, /Atelier starter resume/)
+  await atelier.call(`resumes/${blank.id}`, 'PUT', { tex: 'changed' })
+  const copy = await atelier.call('resumes', 'POST', { name: 'Copy', sourceId: blank.id })
+  assert.equal(copy.status, 201)
+  const stored = (await atelier.call(`resumes/${copy.body.id}`)).body
+  assert.equal(stored.tex, 'changed')
+  assert.equal(stored.baseTex, 'changed')
+  assert.equal(stored.sourceId, blank.id)
+  assert.equal((await atelier.call('resumes', 'POST', { name: 'X', sourceId: 'nope' })).status, 404)
+})

@@ -60,6 +60,13 @@ const sections = (hosted: boolean): Section[] => [
     ),
   },
   {
+    id: 'more',
+    title: 'More resumes',
+    body: (
+      <p>Press <strong>New resume</strong> under the search box to add a resume you write yourself. It starts from the starter template or as a copy of any resume you already have. This is useful for a second base resume, for example one per field. When you tailor, <strong>Start from</strong> lets you pick which resume the AI works from.</p>
+    ),
+  },
+  {
     id: 'folders',
     title: 'Folders',
     body: (

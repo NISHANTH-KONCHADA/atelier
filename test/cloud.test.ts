@@ -23,6 +23,7 @@ function appFor(db: Database, store: (user: { id: string; name: string }) => Ret
   const platform: Platform = {
     accounts: true,
     engine: 'test',
+    starterTex: STARTER,
     userFor: async (request) => sessionUser(db, request.headers.get('cookie')?.replace('session=', '') ?? ''),
     storeFor: store,
     findToken: (hash) => findAgent(db, hash),

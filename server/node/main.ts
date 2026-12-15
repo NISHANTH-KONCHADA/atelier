@@ -115,9 +115,11 @@ async function serveStatic(res: Res, pathname: string): Promise<void> {
 
 await ensureMaster()
 const engine = await detectEngine()
+const starterTex = await fs.readFile(path.join(ROOT, 'templates', 'master.tex'), 'utf8')
 const platform: Platform = {
   accounts: false,
   engine,
+  starterTex,
   userFor: async () => LOCAL_USER,
   storeFor: () => store,
   findToken: async (hash) => {

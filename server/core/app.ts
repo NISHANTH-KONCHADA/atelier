@@ -12,6 +12,7 @@ type Body = Record<string, unknown>
 
 const MAX_BODY_BYTES = 2_000_000
 const MODEL_TEST_TIMEOUT_MS = 25_000
+const MAX_NAME_LENGTH = 80
 const NO_AI: AiSettings = { baseUrl: '', model: '', hasKey: false }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
@@ -153,6 +154,18 @@ async function api(platform: Platform, store: Store, request: Request, url: URL)
   switch (`${request.method} ${pathname}`) {
     case 'GET /api/resumes':
       return json(200, await store.listResumes())
+    case 'POST /api/resumes': {
+      const body = await readBody(request)
+      const source = text(body.sourceId) ? await store.getResume(text(body.sourceId)) : null
+      const created = await store.createResume({
+        name: text(body.name).trim().slice(0, MAX_NAME_LENGTH) || 'Untitled resume',
+        folder: await resolveFolder(store, text(body.folder)),
+        sourceId: source ? source.id : null,
+        tex: source ? source.tex : platform.starterTex,
+        baseTex: source?.tex,
+      })
+      return json(201, created)
+    }
     case 'POST /api/models':
       return json(200, { models: await listModels(await aiFrom(store, await readBody(request))) })
     case 'PUT /api/settings': {

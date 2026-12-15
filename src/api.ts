@@ -39,6 +39,7 @@ export const api = {
   signOut: () => fetch('/auth/logout', { method: 'POST' }),
   deleteAccount: () => request<{ ok: true }>('account', 'DELETE'),
   list: () => request<ResumeMeta[]>('resumes'),
+  create: (input: { name: string; sourceId: string; folder: string }) => request<ResumeMeta>('resumes', 'POST', input),
   get: (id: string) => request<ResumeDoc>(`resumes/${id}`),
   update: (id: string, patch: { tex?: string; name?: string; folder?: string }, keepalive = false) =>
     request<ResumeMeta>(`resumes/${id}`, 'PUT', patch, keepalive),

@@ -5,6 +5,7 @@ import { KNOWLEDGE_ID, MASTER_ID } from './common'
 import { Dialog } from './components/Dialog'
 import { FolderDialog } from './components/FolderDialog'
 import { KnowledgeBase } from './components/KnowledgeBase'
+import { NewResumeDialog } from './components/NewResumeDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { Sidebar } from './components/Sidebar'
 import { TailorDialog } from './components/TailorDialog'
@@ -21,7 +22,7 @@ export function App() {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [resumes, setResumes] = useState<ResumeMeta[] | null>(null)
   const route = routeId(usePath())
-  const [dialog, setDialog] = useState<'tailor' | 'settings' | null>(null)
+  const [dialog, setDialog] = useState<'tailor' | 'settings' | 'new' | null>(null)
   const [doomed, setDoomed] = useState<ResumeMeta | null>(null)
   const [folderEdit, setFolderEdit] = useState<FolderEdit | null>(null)
   const [fresh, setFresh] = useState<string | null>(null)
@@ -120,6 +121,7 @@ export function App() {
         onDelete={setDoomed}
         onRenameFolder={(folder) => setFolderEdit({ folder })}
         onTailor={() => setDialog('tailor')}
+        onNew={() => setDialog('new')}
         onSettings={() => setDialog('settings')}
       />
       {activeId === KNOWLEDGE_ID ? (
@@ -146,6 +148,21 @@ export function App() {
             setDialog(null)
             attempt(refresh)
           }}
+        />
+      ) : null}
+      {dialog === 'new' ? (
+        <NewResumeDialog
+          resumes={resumes}
+          folders={folders}
+          onClose={() => setDialog(null)}
+          onCreate={(input) =>
+            attempt(async () => {
+              setDialog(null)
+              const created = await api.create(input)
+              await refresh()
+              select(created.id)
+            })
+          }
         />
       ) : null}
       {dialog === 'settings' ? <SettingsDialog ai={info.ai} mcpUrl={info.mcpUrl} account={info.accounts ? info.user : null} onClose={() => setDialog(null)} onSaved={(ai) => setInfo({ ...info, ai })} /> : null}

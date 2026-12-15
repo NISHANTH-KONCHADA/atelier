@@ -17,6 +17,7 @@ interface Props extends Actions {
   pendingKnowledge: number
   account: { name: string } | null
   onTailor: () => void
+  onNew: () => void
   onSignOut: () => void
   onSettings: () => void
   onRenameFolder: (folder: string) => void
@@ -88,7 +89,7 @@ function Folder({ name, count, open, onToggle, onRename, children }: FolderProps
   )
 }
 
-export function Sidebar({ resumes, activeId, pendingKnowledge, account, onTailor, onSettings, onSignOut, onRenameFolder, ...actions }: Props) {
+export function Sidebar({ resumes, activeId, pendingKnowledge, account, onTailor, onNew, onSettings, onSignOut, onRenameFolder, ...actions }: Props) {
   const [query, setQuery] = useState('')
   const [closed, setClosed] = useState<string[]>(() => JSON.parse(localStorage.getItem('closedFolders') ?? '[]'))
   const needle = query.trim().toLowerCase()
@@ -124,6 +125,9 @@ export function Sidebar({ resumes, activeId, pendingKnowledge, account, onTailor
         <SearchIcon />
         <input type="search" placeholder="Search" aria-label="Search resumes" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
+      <button type="button" className="button wide" onClick={onNew}>
+        New resume
+      </button>
       <nav className="lists" aria-label="Resumes">
         <ul>
           <li className={activeId === KNOWLEDGE_ID ? 'item active' : 'item'}>
@@ -160,12 +164,12 @@ export function Sidebar({ resumes, activeId, pendingKnowledge, account, onTailor
         {folders.length > 0 && loose.length === 0 ? null : (
           <>
             <h3 className="list-title">
-              {folders.length > 0 ? 'No folder' : 'Tailored'} <span>{loose.length}</span>
+              {folders.length > 0 ? 'No folder' : 'Resumes'} <span>{loose.length}</span>
             </h3>
             {loose.length > 0 ? (
               <ul>{loose.map(item)}</ul>
             ) : (
-              <p className="list-empty">{needle ? 'Nothing matches.' : 'Paste a job description and get a version of your resume written for it.'}</p>
+              <p className="list-empty">{needle ? 'Nothing matches.' : 'Add a resume of your own, or paste a job description and get one written for it.'}</p>
             )}
           </>
         )}
