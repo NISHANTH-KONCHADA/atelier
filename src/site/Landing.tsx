@@ -1,6 +1,6 @@
 import { Link } from '../router'
 import { trackSpotlight, useSite, useHashScroll, useReveal } from './effects'
-import { agentDemo, agentFlow } from './AgentDemo'
+import { agentDemo, agentHub } from './AgentDemo'
 import { Hero } from './Hero'
 import { mcpConfig } from './mcp'
 import { SiteFooter, SiteNav } from './SiteChrome'
@@ -114,7 +114,7 @@ export function Landing() {
           {agentDemo}
           <pre className="code-card">{mcpConfig('atl_your_token')}</pre>
         </div>
-        {agentFlow}
+        {agentHub}
       </section>
 
       <section className="band closing" data-reveal>

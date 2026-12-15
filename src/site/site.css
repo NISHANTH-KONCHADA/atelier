@@ -850,50 +850,6 @@
   background: var(--hover);
 }
 
-.flow {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 18px;
-  border: 1px dashed var(--line);
-  border-radius: 14px;
-}
-
-.flow-node {
-  padding: 7px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.flow-node.strong {
-  border-color: var(--text);
-  background: var(--text);
-  color: #fff;
-}
-
-.flow i {
-  position: relative;
-  width: 56px;
-  height: 2px;
-  overflow: hidden;
-  background: var(--line);
-}
-
-.flow i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  background: var(--text);
-  animation: travel 1.8s linear infinite;
-}
-
 @keyframes travel {
   from {
     transform: translateX(-100%);
@@ -907,5 +863,161 @@
   .agent-demo li {
     opacity: 1;
     transform: none;
+  }
+}
+
+.split > .hub {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 120px auto 120px 1fr;
+  align-items: center;
+  gap: 0;
+  padding: 38px 32px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: radial-gradient(520px circle at 50% 50%, rgba(241, 194, 125, 0.2), transparent 70%), var(--surface);
+}
+
+.hub-agents,
+.hub-stores {
+  display: grid;
+  gap: 10px;
+}
+
+.hub-agents {
+  justify-items: end;
+}
+
+.hub-agents span {
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 6px 16px -10px rgba(28, 28, 26, 0.4);
+  font-size: 14px;
+  font-weight: 500;
+  animation: nudge 3.3s ease-in-out infinite alternate;
+}
+
+@keyframes nudge {
+  to {
+    transform: translateX(8px);
+  }
+}
+
+.hub-wire {
+  position: relative;
+  height: 2px;
+  margin: 0 12px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.hub-wire::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 34%;
+  border-radius: 2px;
+  background: var(--text);
+  animation: travel 1.6s linear infinite;
+}
+
+.hub-core {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 28px;
+  border-radius: 18px;
+  background: var(--text);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 26px 50px -24px rgba(28, 28, 26, 0.65);
+}
+
+.hub-core::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border: 1px solid rgba(28, 28, 26, 0.3);
+  border-radius: 26px;
+  animation: ring 2.4s ease-out infinite;
+}
+
+@keyframes ring {
+  from {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+.hub-core svg {
+  width: 30px;
+  height: 30px;
+  color: #3d3d39;
+}
+
+.hub-core strong {
+  font-size: 15px;
+}
+
+.hub-core span {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+}
+
+.hub-stores span {
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hub-stores strong {
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(300%);
+  }
+}
+
+@media (max-width: 900px) {
+  .split > .hub {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 12px;
+  }
+
+  .hub-agents {
+    grid-auto-flow: column;
+  }
+
+  .hub-wire {
+    width: 2px;
+    height: 30px;
+    margin: 0;
+  }
+
+  .hub-wire::after {
+    width: 100%;
+    height: 34%;
+    animation-name: fall;
   }
 }

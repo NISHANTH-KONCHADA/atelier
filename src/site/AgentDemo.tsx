@@ -1,3 +1,5 @@
+import { LogoMark } from '../components/icons'
+
 const LINES = [
   { kind: 'user', text: 'Tailor my resume for this Backend Engineer role at Acme.' },
   { kind: 'call', text: 'read_knowledge_base' },
@@ -6,6 +8,12 @@ const LINES = [
   { kind: 'user', text: 'Nice. Save the rate limiter we just built to my knowledge base.' },
   { kind: 'call', text: 'add_to_knowledge_base' },
   { kind: 'result', text: 'Saved. It waits for your review in Atelier.' },
+]
+const AGENTS = ['Devin', 'Claude', 'Cursor']
+const STORES = [
+  { name: 'Knowledge base', detail: 'read, search, add for review' },
+  { name: 'Resumes', detail: 'list, read, tailor to a job' },
+  { name: 'PDFs', detail: 'compiled and linked back' },
 ]
 
 export const agentDemo = (
@@ -26,14 +34,29 @@ export const agentDemo = (
   </div>
 )
 
-export const agentFlow = (
-  <div className="flow" data-reveal aria-hidden="true">
-    <span className="flow-node">Your agent</span>
-    <i />
-    <span className="flow-node strong">Atelier MCP</span>
-    <i />
-    <span className="flow-node">Knowledge base</span>
-    <span className="flow-node">Resumes</span>
-    <span className="flow-node">PDFs</span>
+export const agentHub = (
+  <div className="hub" data-reveal aria-hidden="true">
+    <div className="hub-agents">
+      {AGENTS.map((name, index) => (
+        <span key={name} style={{ animationDelay: `${index * -1.1}s` }}>
+          {name}
+        </span>
+      ))}
+    </div>
+    <i className="hub-wire" />
+    <div className="hub-core">
+      <LogoMark />
+      <strong>Atelier MCP</strong>
+      <span>your token, checked on every call</span>
+    </div>
+    <i className="hub-wire" />
+    <div className="hub-stores">
+      {STORES.map((store) => (
+        <span key={store.name}>
+          <strong>{store.name}</strong>
+          {store.detail}
+        </span>
+      ))}
+    </div>
   </div>
 )
