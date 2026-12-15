@@ -1,11 +1,12 @@
-import type http from 'node:http'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { z } from 'zod'
-import type { TailorEvent } from '../shared/types.ts'
-import { authenticate } from './settings.ts'
-import { addPending, getResume, listResumes, MASTER_ID, readKnowledge } from './store.ts'
+import type { TailorEvent } from '../../shared/types.ts'
+import { HttpError } from './errors.ts'
+import type { Platform, Store } from './platform.ts'
+import { MASTER_ID } from './resumes.ts'
 import { tailor } from './tailor.ts'
+import { authenticate } from './tokens.ts'
 
 interface ToolResult {
   [key: string]: unknown
@@ -15,6 +16,7 @@ interface ToolResult {
 
 const VERSION = '0.1.0'
 const MAX_SEARCH_RESULTS = 8
+const MAX_PENDING = 100
 const READ_ONLY = { readOnlyHint: true }
 const INSTRUCTIONS =
   "Atelier holds the user's resumes and their knowledge base: a first-hand record of their projects, skills and experience. " +
@@ -45,7 +47,7 @@ function searchSections(knowledge: string, query: string): string[] {
     .map(({ section }) => section)
 }
 
-function createServer(agent: string, origin: string): McpServer {
+function createServer(platform: Platform, store: Store, agent: string, origin: string): McpServer {
   const server = new McpServer({ name: 'atelier', version: VERSION }, { instructions: INSTRUCTIONS })
   const pdfUrl = (id: string): string => `${origin}/api/resumes/${id}/pdf`
 
@@ -56,7 +58,7 @@ function createServer(agent: string, origin: string): McpServer {
       description: "Returns the user's whole knowledge base: what they have written about their projects, skills and experience.",
       annotations: READ_ONLY,
     },
-    () => attempt(async () => (await readKnowledge()).trim() || 'The knowledge base is empty.'),
+    () => attempt(async () => (await store.readKnowledge()).trim() || 'The knowledge base is empty.'),
   )
 
   server.registerTool(
@@ -69,7 +71,7 @@ function createServer(agent: string, origin: string): McpServer {
     },
     ({ query }) =>
       attempt(async () => {
-        const sections = searchSections(await readKnowledge(), query)
+        const sections = searchSections(await store.readKnowledge(), query)
         return sections.length > 0 ? sections.join('\n\n---\n\n') : `Nothing in the knowledge base mentions "${query}".`
       }),
   )
@@ -92,7 +94,10 @@ function createServer(agent: string, origin: string): McpServer {
     },
     ({ title, content }) =>
       attempt(async () => {
-        await addPending(title.trim(), content.trim(), agent)
+        if ((await store.listPending()).length >= MAX_PENDING) {
+          throw new HttpError(409, 'Too many entries are waiting for review. Ask the user to review them in Atelier first.')
+        }
+        await store.addPending({ id: crypto.randomUUID(), title: title.trim(), content: content.trim(), addedAt: new Date().toISOString(), addedBy: agent })
         return `Saved "${title.trim()}" for the user's review. It is used in resumes only after they accept it on the Knowledge base page in Atelier.`
       }),
   )
@@ -106,7 +111,7 @@ function createServer(agent: string, origin: string): McpServer {
     },
     () =>
       attempt(async () => {
-        const resumes = await listResumes()
+        const resumes = await store.listResumes()
         const summary = resumes.map(({ id, name, company, role, folder, createdAt, build }) => ({
           id,
           name,
@@ -132,7 +137,7 @@ function createServer(agent: string, origin: string): McpServer {
     },
     ({ id }) =>
       attempt(async () => {
-        const resume = await getResume(id)
+        const resume = await store.getResume(id)
         return [
           `Name: ${resume.name}`,
           resume.folder && `Folder: ${resume.folder}`,
@@ -168,6 +173,8 @@ function createServer(agent: string, origin: string): McpServer {
         const outcome: { done?: Extract<TailorEvent, { type: 'done' }> } = {}
         let steps = 0
         await tailor(
+          platform,
+          store,
           {
             sourceId: args.source_id ?? MASTER_ID,
             jobDescription: args.job_description,
@@ -185,7 +192,7 @@ function createServer(agent: string, origin: string): McpServer {
           extra.signal,
         )
         if (!outcome.done) throw new Error('Tailoring did not finish.')
-        const resume = await getResume(outcome.done.id)
+        const resume = await store.getResume(outcome.done.id)
         return [
           `Created "${resume.name}" with id ${resume.id}${resume.folder ? ` in folder "${resume.folder}"` : ''}.`,
           resume.build?.ok ? `PDF (${pageCount(resume.build.pages)}): ${pdfUrl(resume.id)}` : 'The PDF does not compile yet.',
@@ -201,24 +208,21 @@ function createServer(agent: string, origin: string): McpServer {
   return server
 }
 
-function refuse(res: http.ServerResponse, status: number, message: string, headers: Record<string, string>): void {
-  res.writeHead(status, { 'Content-Type': 'application/json', ...headers })
-  res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message }, id: null }))
+function refuse(status: number, message: string, headers: Record<string, string>): Response {
+  return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message }, id: null }), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  })
 }
 
-export async function handleMcp(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
-  if (req.method !== 'POST') return refuse(res, 405, 'Use POST for this endpoint.', { Allow: 'POST' })
-  const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? '')?.[1]
-  const agent = bearer ? await authenticate(bearer) : null
+export async function handleMcp(platform: Platform, request: Request): Promise<Response> {
+  if (request.method !== 'POST') return refuse(405, 'Use POST for this endpoint.', { Allow: 'POST' })
+  const agent = await authenticate(platform, request)
   if (!agent) {
-    return refuse(res, 401, 'Missing or invalid token. Create one in Atelier under Settings, Agent access.', { 'WWW-Authenticate': 'Bearer' })
+    return refuse(401, 'Missing or invalid token. Create one in Atelier under Settings, Agent access.', { 'WWW-Authenticate': 'Bearer' })
   }
-  const server = createServer(agent.name, `http://${req.headers.host}`)
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
-  res.on('close', () => {
-    void transport.close()
-    void server.close()
-  })
+  const server = createServer(platform, platform.storeFor(agent.user), agent.token.name, new URL(request.url).origin)
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined })
   await server.connect(transport)
-  await transport.handleRequest(req, res)
+  return transport.handleRequest(request)
 }

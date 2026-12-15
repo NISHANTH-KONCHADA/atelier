@@ -1,8 +1,9 @@
-import type { CompileResult, TailorEvent, TailorRequest } from '../shared/types.ts'
+import type { CompileResult, TailorEvent, TailorRequest } from '../../shared/types.ts'
 import { chat, type ChatMessage } from './ai.ts'
-import { compile } from './latex.ts'
-import { loadAi } from './settings.ts'
-import { createResume, getResume, HttpError, readKnowledge, resolveFolder, updateResume } from './store.ts'
+import { HttpError } from './errors.ts'
+import { compileResume } from './latex.ts'
+import type { Platform, Store } from './platform.ts'
+import { resolveFolder } from './resumes.ts'
 
 const MAX_ATTEMPTS = 3
 const DOC_START = String.raw`\documentclass`
@@ -113,11 +114,17 @@ function findIssue(result: CompileResult, tex: string, maxPages: number): Issue 
   }
 }
 
-export async function tailor(request: TailorRequest, emit: (event: TailorEvent) => void, signal: AbortSignal): Promise<void> {
-  const settings = await loadAi()
+export async function tailor(
+  platform: Platform,
+  store: Store,
+  request: TailorRequest,
+  emit: (event: TailorEvent) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const settings = await store.loadAi()
   if (!settings.model) throw new HttpError(400, 'Choose an AI model in Settings first.')
   if (!request.jobDescription.trim()) throw new HttpError(400, 'Paste the job description first.')
-  const [source, storedKnowledge] = await Promise.all([getResume(request.sourceId), readKnowledge()])
+  const [source, storedKnowledge] = await Promise.all([store.getResume(request.sourceId), store.readKnowledge()])
   const knowledge = storedKnowledge.trim()
   const sources = `${source.tex}\n${knowledge}`
   const maxPages = source.build?.pages ?? 1
@@ -141,15 +148,15 @@ export async function tailor(request: TailorRequest, emit: (event: TailorEvent) 
     if (tex) {
       const notes = buildNotes(reply, sources, tex)
       if (id) {
-        await updateResume(id, { tex, notes })
+        await store.updateResume(id, { tex, notes })
       } else {
         const company = oneLine(request.company) || tag(reply, 'company')
         const role = oneLine(request.role) || tag(reply, 'role')
-        const created = await createResume({
+        const created = await store.createResume({
           name: [company, role].filter(Boolean).join(' - ') || 'Tailored resume',
           company,
           role,
-          folder: await resolveFolder(request.folder),
+          folder: await resolveFolder(store, request.folder),
           sourceId: source.id,
           tex,
           baseTex: source.tex,
@@ -159,7 +166,7 @@ export async function tailor(request: TailorRequest, emit: (event: TailorEvent) 
         id = created.id
       }
       emit({ type: 'step', message: 'Compiling the PDF' })
-      issue = findIssue(await compile(id), tex, maxPages)
+      issue = findIssue(await compileResume(platform, store, id), tex, maxPages)
     }
     warning = issue ? issue.warning || null : null
     if (!issue) break

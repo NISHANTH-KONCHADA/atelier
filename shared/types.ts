@@ -48,6 +48,7 @@ export interface AppInfo {
   mcpUrl: string
   pendingKnowledge: number
   accounts: boolean
+  user: { name: string } | null
 }
 
 export interface TailorRequest {

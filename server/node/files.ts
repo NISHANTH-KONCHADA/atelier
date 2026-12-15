@@ -1,46 +1,17 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import type { BuildInfo, PendingEntry, ResumeDoc, ResumeMeta } from '../shared/types.ts'
+import type { PendingEntry, ResumeDoc, ResumeMeta } from '../../shared/types.ts'
+import { HttpError } from '../core/errors.ts'
+import type { Bytes, NewResume, ResumePatch } from '../core/platform.ts'
+import { assertId, MASTER_ID, uniqueId } from '../core/resumes.ts'
 
-export const ROOT = path.resolve(import.meta.dirname, '..')
-export const MASTER_ID = 'master'
+export const ROOT = path.resolve(import.meta.dirname, '..', '..')
 
 const DATA_DIR = path.resolve(process.env.ATELIER_DATA ?? path.join(ROOT, 'data'))
 const RESUMES_DIR = path.join(DATA_DIR, 'resumes')
 const KNOWLEDGE_FILE = path.join(DATA_DIR, 'knowledge.md')
 const INBOX_FILE = path.join(DATA_DIR, 'knowledge-inbox.json')
 const TEMPLATE_FILE = path.join(ROOT, 'templates', 'master.tex')
-const MAX_PENDING = 100
-const MAX_FOLDER_LENGTH = 40
-const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,80}$/
-
-export class HttpError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-export interface NewResume {
-  name: string
-  company?: string
-  role?: string
-  folder?: string
-  sourceId: string | null
-  tex: string
-  baseTex?: string
-  jobDescription?: string
-  notes?: string
-}
-
-export interface ResumePatch {
-  tex?: string
-  name?: string
-  folder?: string
-  notes?: string
-  build?: BuildInfo
-}
 
 const tails = new Map<string, Promise<unknown>>()
 
@@ -50,8 +21,8 @@ export function serial<T>(key: string, task: () => Promise<T>): Promise<T> {
   return run
 }
 
-export function resumeDir(id: string): string {
-  if (!ID_PATTERN.test(id)) throw new HttpError(400, 'Invalid resume id')
+function resumeDir(id: string): string {
+  assertId(id)
   return path.join(RESUMES_DIR, id)
 }
 
@@ -88,18 +59,6 @@ async function writeMeta({ id, ...meta }: ResumeMeta): Promise<void> {
   await fs.writeFile(file(id, 'meta.json'), JSON.stringify(meta, null, 2) + '\n')
 }
 
-async function newId(name: string): Promise<string> {
-  const now = new Date()
-  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 48).replace(/-$/, '')
-  const base = slug ? `${day}-${slug}` : day
-  const taken = new Set(await fs.readdir(RESUMES_DIR))
-  for (let n = 1; ; n++) {
-    const id = n === 1 ? base : `${base}-${n}`
-    if (!taken.has(id)) return id
-  }
-}
-
 export async function ensureMaster(): Promise<void> {
   await fs.mkdir(resumeDir(MASTER_ID), { recursive: true })
   if ((await readText(file(MASTER_ID, 'resume.tex'))) === null) await fs.copyFile(TEMPLATE_FILE, file(MASTER_ID, 'resume.tex'))
@@ -107,9 +66,9 @@ export async function ensureMaster(): Promise<void> {
 
 export async function listResumes(): Promise<ResumeMeta[]> {
   const entries = await fs.readdir(RESUMES_DIR, { withFileTypes: true })
-  const metas = await Promise.all(entries.filter((e) => e.isDirectory() && ID_PATTERN.test(e.name)).map((e) => readMeta(e.name)))
+  const metas = await Promise.all(entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.')).map((entry) => readMeta(entry.name).catch(() => null)))
   return metas
-    .filter((m) => m !== null)
+    .filter((meta) => meta !== null)
     .sort((a, b) => (a.id === MASTER_ID ? -1 : b.id === MASTER_ID ? 1 : b.createdAt.localeCompare(a.createdAt)))
 }
 
@@ -128,7 +87,7 @@ export async function getResume(id: string): Promise<ResumeDoc> {
 }
 
 export async function createResume(input: NewResume): Promise<ResumeMeta> {
-  const id = await newId(input.name)
+  const id = uniqueId(input.name, new Set(await fs.readdir(RESUMES_DIR)))
   const now = new Date().toISOString()
   const meta: ResumeMeta = {
     id,
@@ -152,20 +111,6 @@ export async function createResume(input: NewResume): Promise<ResumeMeta> {
   return meta
 }
 
-export async function duplicateResume(id: string): Promise<ResumeMeta> {
-  const source = await getResume(id)
-  return createResume({
-    name: `${source.name} copy`,
-    company: source.company,
-    role: source.role,
-    folder: source.folder,
-    sourceId: id,
-    tex: source.tex,
-    baseTex: source.tex,
-    jobDescription: source.jobDescription,
-  })
-}
-
 export function updateResume(id: string, patch: ResumePatch): Promise<ResumeMeta> {
   return serial(`meta:${id}`, async () => {
     const meta = await readMeta(id)
@@ -174,7 +119,7 @@ export function updateResume(id: string, patch: ResumePatch): Promise<ResumeMeta
     const next: ResumeMeta = {
       ...meta,
       name: patch.name?.trim() || meta.name,
-      folder: id === MASTER_ID || patch.folder === undefined ? meta.folder : patch.folder,
+      folder: patch.folder ?? meta.folder,
       build: patch.build ?? meta.build,
       updatedAt: patch.tex === undefined ? meta.updatedAt : new Date().toISOString(),
     }
@@ -183,19 +128,17 @@ export function updateResume(id: string, patch: ResumePatch): Promise<ResumeMeta
   })
 }
 
-export async function resolveFolder(name: string, ignore?: string): Promise<string> {
-  const wanted = name.replace(/\s+/g, ' ').trim().slice(0, MAX_FOLDER_LENGTH)
-  const key = wanted.toLowerCase()
-  const match = wanted ? (await listResumes()).find((resume) => resume.folder !== ignore && resume.folder.toLowerCase() === key) : undefined
-  return match ? match.folder : wanted
+export async function removeResume(id: string): Promise<void> {
+  const trash = path.join(RESUMES_DIR, '.trash')
+  await fs.mkdir(trash, { recursive: true })
+  await fs.rename(resumeDir(id), path.join(trash, `${id}-${Date.now()}`)).catch(() => {
+    throw new HttpError(404, 'Resume not found')
+  })
 }
 
-export async function renameFolder(from: string, to: string): Promise<void> {
-  if (!from) throw new HttpError(400, 'Choose a folder to rename')
-  const target = await resolveFolder(to, from)
-  const members = (await listResumes()).filter((resume) => resume.folder === from)
-  await Promise.all(members.map(({ id }) => updateResume(id, { folder: target })))
-}
+export const getPdf = (id: string): Promise<Bytes | null> => fs.readFile(file(id, 'resume.pdf')).catch(() => null)
+
+export const putPdf = (id: string, pdf: Bytes): Promise<void> => fs.writeFile(file(id, 'resume.pdf'), pdf)
 
 export const readKnowledge = async (): Promise<string> => (await readText(KNOWLEDGE_FILE)) ?? ''
 
@@ -208,23 +151,7 @@ export async function listPending(): Promise<PendingEntry[]> {
 
 const writePending = (entries: PendingEntry[]): Promise<void> => fs.writeFile(INBOX_FILE, JSON.stringify(entries, null, 2) + '\n')
 
-export function addPending(title: string, content: string, addedBy: string): Promise<PendingEntry> {
-  return serial('inbox', async () => {
-    const entries = await listPending()
-    if (entries.length >= MAX_PENDING) throw new HttpError(409, 'Too many entries are waiting for review. Ask the user to review them in Atelier first.')
-    const entry: PendingEntry = { id: crypto.randomUUID(), title, content, addedAt: new Date().toISOString(), addedBy }
-    await writePending([...entries, entry])
-    return entry
-  })
-}
+export const addPending = (entry: PendingEntry): Promise<void> => serial('inbox', async () => writePending([...(await listPending()), entry]))
 
-export function removePending(id: string): Promise<void> {
-  return serial('inbox', async () => writePending((await listPending()).filter((entry) => entry.id !== id)))
-}
-
-export async function removeResume(id: string): Promise<void> {
-  if (id === MASTER_ID) throw new HttpError(400, 'The master resume cannot be deleted')
-  const trash = path.join(RESUMES_DIR, '.trash')
-  await fs.mkdir(trash, { recursive: true })
-  await fs.rename(resumeDir(id), path.join(trash, `${id}-${Date.now()}`))
-}
+export const removePending = (id: string): Promise<void> =>
+  serial('inbox', async () => writePending((await listPending()).filter((entry) => entry.id !== id)))

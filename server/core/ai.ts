@@ -1,5 +1,5 @@
-import type { AiConfig } from './settings.ts'
-import { HttpError } from './store.ts'
+import { HttpError } from './errors.ts'
+import type { AiConfig } from './platform.ts'
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
