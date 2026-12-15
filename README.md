@@ -8,7 +8,7 @@ Atelier is a workspace for LaTeX resumes. You keep one master resume and one kno
 
 ## What it does
 
-- **Master resume.** Edit LaTeX on the left, see the PDF on the right. It saves as you type and recompiles when you stop.
+- **Master resume.** Edit LaTeX on the left, see the PDF on the right. It saves as you type and recompiles when you stop. Select text in the PDF and the editor jumps to that place in the LaTeX.
 - **Knowledge base.** One page for every project, skill and achievement, in as much detail as you like.
 - **Tailoring.** Paste a job description and get a new resume for it. The model may only use facts from your resume and knowledge base. Numbers and links found in neither are flagged, and requirements you cannot truthfully cover are listed as gaps.
 - **Review.** Each tailored resume keeps the job description, notes on what changed, and a view that highlights the differences from the resume it started from.

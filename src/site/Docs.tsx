@@ -30,6 +30,7 @@ const sections = (hosted: boolean): Section[] => [
       <>
         <p>The master is your main resume and the template every tailored resume starts from. Atelier keeps its layout and only changes the content.</p>
         <p>It saves as you type. With <strong>Auto</strong> on it also recompiles when you stop typing; otherwise press <code>Ctrl+S</code>. If the LaTeX has an error, open <strong>Problems</strong> and click the error to jump to its line. The PDF keeps showing the last version that compiled.</p>
+        <p>To find where something comes from, select it in the PDF: double-click a word or drag across a phrase, and the editor jumps to that place in the LaTeX and highlights it.</p>
         <p>Lines that start with <code>%</code> are comments. Content you park in a comment is still available to the AI, which may bring it back when it fits a job.</p>
       </>
     ),

@@ -424,7 +424,7 @@ textarea {
   user-select: none;
 }
 
-.dragging iframe,
+.dragging .pdf-view,
 .dragging .cm-editor {
   pointer-events: none;
 }
@@ -434,19 +434,6 @@ textarea {
   flex: 1;
   min-height: 0;
   background: #525659;
-}
-
-.pdf {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.pdf.pending {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .preview-busy {
@@ -1052,4 +1039,115 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pdf-view {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.pdf-page {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  position: relative;
+  margin: 0 auto 12px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.textLayer {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+
+.textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent {
+  display: contents;
+}
+
+.textLayer ::selection {
+  background: rgba(241, 194, 125, 0.6);
+  color: transparent;
+}
+
+.textLayer br::selection {
+  background: transparent;
+}
+
+.zoom {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(28, 28, 26, 0.88);
+}
+
+.zoom button {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zoom button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.preview-note {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(28, 28, 26, 0.88);
+  color: #fff;
+  font-size: 12px;
+  transform: translateX(-50%);
 }

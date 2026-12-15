@@ -32,7 +32,7 @@ const FEATURES = [
   },
   {
     title: 'Editor and PDF, side by side',
-    body: 'Edit on the left and the PDF on the right follows as you type. Errors point to the line that caused them.',
+    body: 'Edit on the left and the PDF on the right follows as you type. Select text in the PDF and the editor jumps to it. Errors point to the line that caused them.',
   },
   {
     title: 'One resume per job, kept tidy',

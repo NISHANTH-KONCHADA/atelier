@@ -217,6 +217,7 @@ export function Workspace({ id, engine, initialTab, onPatch, onError }: Props) {
         <Preview
           url={pdfVersion === null ? null : `${pdf}?v=${pdfVersion}`}
           busy={compiling}
+          onPick={(pick) => editor.current?.reveal(pick) ?? false}
           emptyMessage={engine ? 'No PDF yet. Press Compile.' : 'Tectonic is not installed, so PDFs cannot be compiled.'}
         />
       </section>
