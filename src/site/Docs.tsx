@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { useNeedsSignIn, useHashScroll } from './effects'
+import { useHashScroll, useSite } from './effects'
+import { mcpConfig } from './mcp'
 import { SiteFooter, SiteNav } from './SiteChrome'
 import './site.css'
 
@@ -9,17 +10,7 @@ interface Section {
   body: ReactNode
 }
 
-const CONFIG = `{
-  "mcpServers": {
-    "atelier": {
-      "url": "http://localhost:4747/mcp",
-      "transport": "http",
-      "headers": { "Authorization": "Bearer atl_your_token" }
-    }
-  }
-}`
-
-const SECTIONS: Section[] = [
+const sections = (hosted: boolean): Section[] => [
   {
     id: 'start',
     title: 'Getting started',
@@ -82,7 +73,7 @@ const SECTIONS: Section[] = [
       <>
         <p>In Settings, choose a provider, paste your API key, press <strong>Load models</strong>, pick one and press <strong>Save and test</strong>. The test tells you how long the model took to answer.</p>
         <p>If a model is slow, reports high demand, or says a quota is exceeded, pick another model from the list. Smaller, faster models are usually enough for tailoring, and free plans often exclude the largest ones.</p>
-        <p>Your key is stored on your computer and is only sent to the provider you chose.</p>
+        <p>{hosted ? 'Your key is stored encrypted in your account' : 'Your key is stored on your computer'} and is only sent to the provider you chose.</p>
       </>
     ),
   },
@@ -92,7 +83,7 @@ const SECTIONS: Section[] = [
     body: (
       <>
         <p>Atelier includes an MCP server, so agents such as Devin, Claude or Cursor can work with your record. In Settings, open <strong>Agent access</strong>, create a token, and add this to the agent's MCP configuration:</p>
-        <pre className="code-card">{CONFIG}</pre>
+        <pre className="code-card">{mcpConfig('atl_your_token')}</pre>
         <p>A connected agent can read and search your knowledge base, list and read your resumes, and tailor a resume from a job posting using your AI model.</p>
         <p>It can also save new entries, such as a project you just built together. Those wait under <strong>To review</strong> on the Knowledge base page and are not used in any resume until you accept them. Revoke a token to cut an agent off.</p>
       </>
@@ -102,13 +93,18 @@ const SECTIONS: Section[] = [
     id: 'data',
     title: 'Your data',
     body: (
-      <p>Resumes and the knowledge base are plain files in the <code>data</code> folder next to the app. Each resume has its own folder with <code>resume.tex</code> and <code>resume.pdf</code>. Deleted resumes are moved to <code>data/resumes/.trash</code>. Your API key and agent tokens live in <code>~/.config/atelier</code>.</p>
+      <p>
+        {hosted
+          ? 'Your resumes, knowledge base and settings are stored in your account and are visible only to you. In Settings, open Account to download everything as one file, sign out, or delete the account with all its data.'
+          : 'Resumes and the knowledge base are plain files in the data folder next to the app. Each resume has its own folder with resume.tex and resume.pdf, and deleted resumes are moved to data/resumes/.trash. Your API key and agent tokens live in ~/.config/atelier.'}
+      </p>
     ),
   },
 ]
 
 export function Docs() {
-  const needsSignIn = useNeedsSignIn()
+  const { hosted, needsSignIn } = useSite()
+  const list = sections(hosted)
   useHashScroll()
 
   return (
@@ -116,7 +112,7 @@ export function Docs() {
       <SiteNav needsSignIn={needsSignIn} />
       <div className="docs">
         <nav className="docs-nav" aria-label="Docs">
-          {SECTIONS.map((section) => (
+          {list.map((section) => (
             <a key={section.id} href={`#${section.id}`}>
               {section.title}
             </a>
@@ -125,7 +121,7 @@ export function Docs() {
         <main className="docs-body">
           <h1>How to use Atelier</h1>
           <p className="hero-lead">A master resume, a knowledge base, and a new resume for every job.</p>
-          {SECTIONS.map((section) => (
+          {list.map((section) => (
             <section key={section.id} id={section.id}>
               <h2>{section.title}</h2>
               {section.body}

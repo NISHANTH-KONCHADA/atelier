@@ -1,6 +1,8 @@
 import { Link } from '../router'
-import { trackSpotlight, useNeedsSignIn, useHashScroll, useReveal } from './effects'
+import { trackSpotlight, useSite, useHashScroll, useReveal } from './effects'
+import { agentDemo, agentFlow } from './AgentDemo'
 import { Hero } from './Hero'
+import { mcpConfig } from './mcp'
 import { SiteFooter, SiteNav } from './SiteChrome'
 import './site.css'
 
@@ -48,18 +50,8 @@ const FEATURES = [
 
 const TOOLS = ['read_knowledge_base', 'search_knowledge_base', 'add_to_knowledge_base', 'list_resumes', 'get_resume', 'tailor_resume']
 
-const CONFIG = `{
-  "mcpServers": {
-    "atelier": {
-      "url": "http://localhost:4747/mcp",
-      "transport": "http",
-      "headers": { "Authorization": "Bearer atl_…" }
-    }
-  }
-}`
-
 export function Landing() {
-  const needsSignIn = useNeedsSignIn()
+  const { needsSignIn } = useSite()
   const start = needsSignIn ? '/login' : '/app'
   const startLabel = needsSignIn ? 'Get started' : 'Open Atelier'
   useReveal()
@@ -118,9 +110,11 @@ export function Landing() {
             ))}
           </ul>
         </div>
-        <pre className="code-card" data-reveal style={{ transitionDelay: '120ms' }}>
-          {CONFIG}
-        </pre>
+        <div className="agent-stack" data-reveal style={{ transitionDelay: '120ms' }}>
+          {agentDemo}
+          <pre className="code-card">{mcpConfig('atl_your_token')}</pre>
+        </div>
+        {agentFlow}
       </section>
 
       <section className="band closing" data-reveal>

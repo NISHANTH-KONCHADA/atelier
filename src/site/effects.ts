@@ -7,14 +7,21 @@ let info: Promise<AppInfo> | null = null
 
 const prefersStillness = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function useNeedsSignIn(): boolean {
-  const [needsSignIn, setNeedsSignIn] = useState(false)
+export interface Site {
+  hosted: boolean
+  needsSignIn: boolean
+}
+
+const LOCAL_SITE: Site = { hosted: false, needsSignIn: false }
+
+export function useSite(): Site {
+  const [site, setSite] = useState(LOCAL_SITE)
 
   useEffect(() => {
     let live = true
     info ??= api.info()
     info.then(
-      (loaded) => live && setNeedsSignIn(loaded.accounts && loaded.user === null),
+      (loaded) => live && setSite({ hosted: loaded.accounts, needsSignIn: loaded.accounts && loaded.user === null }),
       () => {
         info = null
       },
@@ -24,7 +31,7 @@ export function useNeedsSignIn(): boolean {
     }
   }, [])
 
-  return needsSignIn
+  return site
 }
 
 export function useReveal(): void {
