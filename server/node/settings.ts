@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { AgentToken } from '../../shared/types.ts'
+import { DEFAULT_BASE_URL } from '../core/ai.ts'
 import type { AiConfig, StoredToken } from '../core/platform.ts'
 import { serial } from './files.ts'
 
@@ -12,7 +13,7 @@ interface StoredSettings extends AiConfig {
 const FILE = path.join(process.env.ATELIER_CONFIG ?? path.join(os.homedir(), '.config', 'atelier'), 'settings.json')
 const LAST_USED_RESOLUTION_MS = 60_000
 const DEFAULTS: StoredSettings = {
-  baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  baseUrl: DEFAULT_BASE_URL,
   model: '',
   apiKey: '',
   tokens: [],

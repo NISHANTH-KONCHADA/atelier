@@ -6,6 +6,8 @@ export interface ChatMessage {
   content: string
 }
 
+export const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai'
+
 const TIMEOUT_MS = 240_000
 const RETRY_DELAYS_MS = [1500, 4000]
 const OVERLOADED_STATUSES = new Set([500, 502, 503, 504, 529])
