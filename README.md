@@ -60,13 +60,15 @@ For Devin, this goes in `mcp_config.json`. Other agents use the same fields unde
 | `list_resumes` | Lists resumes with their ids and folders | No |
 | `get_resume` | Returns one resume: LaTeX, PDF link, job description and notes | No |
 | `add_to_knowledge_base` | Saves a new entry for you to review | Adds a review entry |
-| `tailor_resume` | Writes and compiles a new resume for a job description | Creates a resume |
+| `tailor_resume` | Writes and compiles a new resume for a job description, using your AI model | Creates a resume |
+| `save_resume` | Saves a resume the agent wrote itself, in a folder you name (new or existing), and compiles it | Creates a resume |
 
 ### What an agent can and cannot do
 
 - A token gives access to one account only, and you can revoke it at any time in the same place you created it. Tokens are stored as hashes.
 - Entries added with `add_to_knowledge_base` wait under **To review** on the Knowledge base page. They are not used in any resume until you accept them, so an agent's unreviewed claim cannot end up in something you send.
 - `tailor_resume` uses the AI model and key you set up in Atelier, so it spends your quota. It follows the same rule as tailoring in the app: only facts from your resume and knowledge base.
+- `save_resume` lets the agent do the writing, so it uses the agent's model instead of your key. Atelier cannot enforce the facts rule on text it did not write, so it checks afterwards: numbers and links found in neither your resume nor your knowledge base are listed at the top of that resume's notes. Read those before you send it.
 - An agent cannot delete resumes, change your master resume, read your API key, or edit the knowledge base directly.
 
 ## Run it on your own computer

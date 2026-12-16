@@ -61,7 +61,7 @@ test('a token is stored only as a hash', async () => {
 })
 
 test('an agent can read and search the knowledge base and the resumes', async () => {
-  assert.equal((await client.listTools()).tools.length, 6)
+  assert.equal((await client.listTools()).tools.length, 7)
   assert.match(await tool('read_knowledge_base'), /Token bucket/)
   assert.match(await tool('search_knowledge_base', { query: 'redis' }), /^# Skills/)
   assert.match(await tool('search_knowledge_base', { query: 'kubernetes' }), /^Nothing in the knowledge base/)
@@ -115,6 +115,25 @@ test('an agent can tailor a resume through MCP', async (t) => {
   const result = await tool('tailor_resume', { job_description: 'Platform Intern at Globex' })
   assert.match(result, /^Created "Globex - Platform Intern"/)
   assert.match(result, /PDF \(1 page\)/)
+})
+
+test('an agent can save a resume it wrote, into a new folder, without touching the others', async () => {
+  const master = (await atelier.call('resumes/master')).body
+  const before = (await atelier.call('resumes')).body.length
+  assert.match(await tool('save_resume', { name: 'Broken', latex: 'not a document' }), /^\[ERROR\] latex must be a complete document/)
+  assert.equal(await tool('save_resume', { name: 'Lost', latex: master.tex, source_id: 'nope' }), '[ERROR] Resume not found')
+  assert.equal((await atelier.call('resumes')).body.length, before)
+  const tex = master.tex.replace('\\end{document}', 'Served 98765 users.\n\\end{document}')
+  const result = await tool('save_resume', { name: 'Initech - SRE', latex: tex, folder: 'From Claude', job_description: 'SRE at Initech', notes: 'Reordered skills.' })
+  assert.match(result, /^Saved "Initech - SRE" with id \S+ in folder "From Claude"\./)
+  assert.match(result, /not in your source resume or knowledge base: 98765/)
+  const saved = (await atelier.call('resumes')).body.find((resume: { name: string }) => resume.name === 'Initech - SRE')
+  const resume = (await atelier.call(`resumes/${saved.id}`)).body
+  assert.equal(resume.folder, 'From Claude')
+  assert.equal(resume.jobDescription, 'SRE at Initech')
+  assert.match(resume.notes, /Written by Test agent\.\n\nReordered skills\./)
+  assert.equal((await atelier.call('resumes/master')).body.tex, master.tex)
+  if (hasEngine) assert.match(result, /PDF \(1 page\)/)
 })
 
 test('a revoked token stops working', async () => {

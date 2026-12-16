@@ -87,8 +87,12 @@ function unsupportedFacts(sources: string, result: string): string[] {
   return [...facts(result)].filter((fact) => !known.has(fact))
 }
 
-function buildNotes(reply: string, sources: string, tex: string): string {
-  const notes = /<notes>([\s\S]*?)<\/notes>/.exec(reply)?.[1].trim() ?? ''
+export function isLatexDocument(tex: string): boolean {
+  const start = tex.indexOf(DOC_START)
+  return start !== -1 && tex.lastIndexOf(DOC_END) > start
+}
+
+export function checkedNotes(notes: string, sources: string, tex: string): string {
   const added = unsupportedFacts(sources, tex)
   if (added.length === 0) return notes
   return `CHECK BEFORE SENDING\n- These values are not in your source resume or knowledge base: ${added.join(', ')}\n\n${notes}`.trim()
@@ -146,7 +150,7 @@ export async function tailor(
       warning: warning ?? '',
     }
     if (tex) {
-      const notes = buildNotes(reply, sources, tex)
+      const notes = checkedNotes(/<notes>([\s\S]*?)<\/notes>/.exec(reply)?.[1].trim() ?? '', sources, tex)
       if (id) {
         await store.updateResume(id, { tex, notes })
       } else {

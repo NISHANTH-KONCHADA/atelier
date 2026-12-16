@@ -18,7 +18,7 @@ interface Stat {
 
 const AGENTS = ['Devin', 'Claude', 'Cursor']
 const STATS: Stat[] = [
-  { glyph: '{}', count: 6, label: 'Agent tools' },
+  { glyph: '{}', count: 7, label: 'Agent tools' },
   { glyph: '*', count: 4, label: 'AI providers built in' },
   { glyph: '$', text: '$0', label: 'Free to use' },
   { glyph: '#', text: 'MIT', label: 'Open source' },

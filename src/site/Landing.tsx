@@ -49,7 +49,7 @@ const FEATURES = [
   },
 ]
 
-const TOOLS = ['read_knowledge_base', 'search_knowledge_base', 'add_to_knowledge_base', 'list_resumes', 'get_resume', 'tailor_resume']
+const TOOLS = ['read_knowledge_base', 'search_knowledge_base', 'add_to_knowledge_base', 'list_resumes', 'get_resume', 'tailor_resume', 'save_resume']
 
 const NAV_SECTIONS = ['how', 'agents'] as const
 

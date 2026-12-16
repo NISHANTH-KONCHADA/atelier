@@ -92,7 +92,7 @@ const sections = (hosted: boolean): Section[] => [
       <>
         <p>Atelier includes an MCP server, so agents such as Devin, Claude or Cursor can work with your record. In Settings, open <strong>Agent access</strong>, create a token, and add this to the agent's MCP configuration:</p>
         <pre className="code-card">{mcpConfig('atl_your_token')}</pre>
-        <p>A connected agent can read and search your knowledge base, list and read your resumes, and tailor a resume from a job posting using your AI model.</p>
+        <p>A connected agent can read and search your knowledge base, list and read your resumes, and tailor a resume from a job posting using your AI model. It can also write a resume itself and save it to Atelier, in a folder you name; numbers and links it did not get from you are flagged in that resume's notes.</p>
         <p>It can also save new entries, such as a project you just built together. Those wait under <strong>To review</strong> on the Knowledge base page and are not used in any resume until you accept them. Revoke a token to cut an agent off.</p>
       </>
     ),

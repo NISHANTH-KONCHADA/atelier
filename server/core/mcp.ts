@@ -4,8 +4,9 @@ import { z } from 'zod'
 import type { TailorEvent } from '../../shared/types.ts'
 import { HttpError } from './errors.ts'
 import type { Platform, Store } from './platform.ts'
-import { MASTER_ID } from './resumes.ts'
-import { tailor } from './tailor.ts'
+import { compileResume } from './latex.ts'
+import { MASTER_ID, resolveFolder } from './resumes.ts'
+import { checkedNotes, isLatexDocument, tailor } from './tailor.ts'
 import { authenticate } from './tokens.ts'
 
 interface ToolResult {
@@ -17,10 +18,14 @@ interface ToolResult {
 const VERSION = '0.1.0'
 const MAX_SEARCH_RESULTS = 8
 const MAX_PENDING = 100
+const MAX_NAME_LENGTH = 80
+const MAX_LATEX_LENGTH = 200_000
+const MAX_TEXT_LENGTH = 50_000
 const READ_ONLY = { readOnlyHint: true }
 const INSTRUCTIONS =
   "Atelier holds the user's resumes and their knowledge base: a first-hand record of their projects, skills and experience. " +
   'Read the knowledge base before writing anything about the user, and treat it and their resumes as the only source of facts about them. ' +
+  'To make a resume for a job yourself, read the knowledge base and a resume to start from, write the LaTeX, and store it with save_resume; to have Atelier write it with its own AI model, use tailor_resume. ' +
   'Entries you add wait for the user to review them in Atelier and are not used in resumes until accepted, so record only what the user did or told you.'
 
 const pageCount = (pages: number | null): string => (pages === 1 ? '1 page' : `${pages ?? 'unknown'} pages`)
@@ -199,6 +204,56 @@ function createServer(platform: Platform, store: Store, agent: string, origin: s
           outcome.done.warning && `Warning: ${outcome.done.warning}`,
           resume.notes && `\n${resume.notes}`,
           '\nUse get_resume to read the LaTeX.',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      }),
+  )
+
+  server.registerTool(
+    'save_resume',
+    {
+      title: 'Save a resume you wrote',
+      description:
+        "Adds a new resume that you wrote to Atelier and compiles it to PDF. Use it after tailoring the user's resume to a job yourself: start from the LaTeX returned by get_resume, keep its preamble, and use only facts from that resume and the knowledge base. It never changes an existing resume. Numbers and links found in neither source are flagged in the notes for the user.",
+      inputSchema: {
+        name: z.string().min(1).max(MAX_NAME_LENGTH).describe('Name shown in Atelier, for example "Acme - Backend Engineer"'),
+        latex: z.string().min(1).max(MAX_LATEX_LENGTH).describe('The complete LaTeX document, from \\documentclass to \\end{document}'),
+        folder: z
+          .string()
+          .max(MAX_NAME_LENGTH)
+          .optional()
+          .describe('Folder to file it in: a folder name from list_resumes, or a new name to create that folder. Leave out for no folder.'),
+        job_description: z.string().max(MAX_TEXT_LENGTH).optional().describe('The job posting this resume was written for, kept with the resume'),
+        notes: z.string().max(MAX_TEXT_LENGTH).optional().describe('What you changed and which job requirements the resume cannot truthfully cover'),
+        source_id: z.string().optional().describe('The resume you started from, so Atelier can highlight the differences. Defaults to the master resume.'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    (args) =>
+      attempt(async () => {
+        const tex = args.latex.trim() + '\n'
+        if (!isLatexDocument(tex)) throw new HttpError(400, 'latex must be a complete document, from \\documentclass to \\end{document}.')
+        const [source, knowledge] = await Promise.all([store.getResume(args.source_id ?? MASTER_ID), store.readKnowledge()])
+        const created = await store.createResume({
+          name: args.name.trim(),
+          folder: await resolveFolder(store, args.folder ?? ''),
+          sourceId: source.id,
+          tex,
+          baseTex: source.tex,
+          jobDescription: args.job_description?.trim() ?? '',
+          notes: checkedNotes(`Written by ${agent}.\n\n${args.notes?.trim() ?? ''}`.trim(), `${source.tex}\n${knowledge}`, tex),
+        })
+        const saved = `Saved "${created.name}" with id ${created.id}${created.folder ? ` in folder "${created.folder}"` : ''}.`
+        const { notes } = await store.getResume(created.id)
+        const flagged = notes.startsWith('CHECK BEFORE SENDING') && `\n${notes.split('\n\n')[0]}`
+        if (!platform.engine) return [saved, 'It was not compiled: this Atelier has no PDF engine.', flagged].filter(Boolean).join('\n')
+        const build = await compileResume(platform, store, created.id)
+        const errors = build.errors.map(({ line, message }) => (line === null ? message : `line ${line}: ${message}`)).join('; ')
+        return [
+          saved,
+          build.ok ? `PDF (${pageCount(build.pages)}): ${pdfUrl(created.id)}` : `It does not compile yet: ${errors}. Fix the LaTeX and save it again; the user can delete this copy in Atelier.`,
+          flagged,
         ]
           .filter(Boolean)
           .join('\n')
