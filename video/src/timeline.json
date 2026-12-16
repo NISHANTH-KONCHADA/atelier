@@ -1,0 +1,147 @@
+{
+  "fps": 30,
+  "durationInFrames": 960,
+  "beatFrames": 15,
+  "logoHit": 832,
+  "scenes": [
+    {
+      "id": "hook",
+      "from": 0,
+      "duration": 90,
+      "voiceFrom": 8,
+      "voiceTo": 72,
+      "phrases": [
+        [
+          8,
+          69
+        ]
+      ]
+    },
+    {
+      "id": "reveal",
+      "from": 90,
+      "duration": 75,
+      "voiceFrom": 102,
+      "voiceTo": 141,
+      "phrases": [
+        [
+          103,
+          137
+        ]
+      ]
+    },
+    {
+      "id": "tailor",
+      "from": 165,
+      "duration": 195,
+      "voiceFrom": 173,
+      "voiceTo": 341,
+      "phrases": [
+        [
+          173,
+          227
+        ],
+        [
+          244,
+          271
+        ],
+        [
+          279,
+          314
+        ],
+        [
+          325,
+          341
+        ]
+      ]
+    },
+    {
+      "id": "check",
+      "from": 360,
+      "duration": 150,
+      "voiceFrom": 368,
+      "voiceTo": 495,
+      "phrases": [
+        [
+          368,
+          407
+        ],
+        [
+          422,
+          471
+        ],
+        [
+          479,
+          495
+        ]
+      ]
+    },
+    {
+      "id": "jump",
+      "from": 510,
+      "duration": 120,
+      "voiceFrom": 518,
+      "voiceTo": 614,
+      "phrases": [
+        [
+          518,
+          520
+        ],
+        [
+          526,
+          566
+        ],
+        [
+          577,
+          614
+        ]
+      ]
+    },
+    {
+      "id": "agents",
+      "from": 630,
+      "duration": 120,
+      "voiceFrom": 638,
+      "voiceTo": 730,
+      "phrases": [
+        [
+          638,
+          694
+        ],
+        [
+          702,
+          730
+        ]
+      ]
+    },
+    {
+      "id": "outro",
+      "from": 750,
+      "duration": 210,
+      "voiceFrom": 758,
+      "voiceTo": 924,
+      "phrases": [
+        [
+          759,
+          767
+        ],
+        [
+          792,
+          812
+        ],
+        [
+          832,
+          851
+        ],
+        [
+          875,
+          892
+        ],
+        [
+          902,
+          923
+        ]
+      ]
+    }
+  ]
+}

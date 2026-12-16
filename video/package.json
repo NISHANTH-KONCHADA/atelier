@@ -1,0 +1,28 @@
+{
+  "name": "atelier-launch-video",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Source for the Atelier launch video. Rendered with Remotion.",
+  "scripts": {
+    "voice": "node scripts/voice.ts",
+    "audio": "node scripts/audio.ts",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Launch out/atelier-launch.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/doto": "5.3.1",
+    "@fontsource-variable/inter": "5.3.1",
+    "@remotion/cli": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

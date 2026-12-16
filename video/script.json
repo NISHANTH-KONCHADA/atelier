@@ -1,0 +1,13 @@
+{
+  "voice": "Charon",
+  "direction": "You are the narrator of a short launch film for a software product. Speak with calm confidence and warmth, at a brisk, even pace, like a modern tech keynote. Pronounce Atelier as ah-tel-YAY, LaTeX as LAH-tek, and spell out MCP. Say only the line below.",
+  "lines": [
+    { "id": "hook", "lead": 0.25, "tail": 0.3, "text": "One resume doesn't fit every job." },
+    { "id": "reveal", "lead": 0.4, "tail": 0.6, "text": "This is Atelier." },
+    { "id": "tailor", "lead": 0.25, "tail": 0.3, "text": "Keep one record of everything you've done. Paste a job posting, and get a resume tailored to it, in LaTeX." },
+    { "id": "check", "lead": 0.25, "tail": 0.3, "text": "Every change is highlighted. Anything it can't trace back to you is flagged." },
+    { "id": "jump", "lead": 0.25, "tail": 0.3, "text": "Select text in the PDF, and jump straight to its source." },
+    { "id": "agents", "lead": 0.25, "tail": 0.3, "text": "Your AI agents can plug in too, over MCP." },
+    { "id": "outro", "lead": 0.25, "tail": 1.2, "text": "Free. Open source. Atelier. Resumes, made to measure." }
+  ]
+}

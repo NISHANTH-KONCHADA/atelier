@@ -56,3 +56,10 @@ Verify changes with `npm run typecheck`, `npm test` and `npm run build`. The tes
 - `/mcp` requires a bearer token created under Settings, Agent access. Tokens are stored as SHA-256 hashes.
 - New dependencies: install with `npm install --before=<date a week ago>` so only versions older than 7 days are picked.
 - A hosted multi-user version on Cloudflare Workers and D1 is planned as a second adapter next to `server/node/`. It will implement `Platform` with sign-in, per-user storage and a remote compiler. Anything that belongs to a user must go through the `Store` a request was given, never through module-level state in `server/core/`.
+
+## Launch video
+
+- `video/` is a separate package that renders the launch video with Remotion. It is not part of the app and has its own `node_modules`; run `npm install` there first. Remotion is free for individuals and teams of up to three, and needs a company licence beyond that.
+- `video/script.json` holds the narration lines and their pacing. `npm run voice` (in `video/`) generates one WAV per line with Gemini text-to-speech, using `GEMINI_API_KEY` or the Gemini key saved in Atelier's settings. `npm run audio` synthesizes the music, mixes it under the voice and writes `src/timeline.json`, which the scenes read for their timing. `npm run render` writes `out/atelier-launch.mp4`; `npm run studio` opens the live preview.
+- The voice, the mix and the rendered video are git-ignored. After changing a narration line, delete its WAV in `video/public/voice/`, then run `voice`, `audio` and `render` again.
+- Everything shown in the video must be true of the product, and the resume content in it is made up. Do not put the user's own resume or knowledge base into it.
