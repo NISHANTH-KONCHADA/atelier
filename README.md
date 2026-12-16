@@ -2,11 +2,15 @@
 
 Resumes made to measure.
 
+![The Atelier landing page: a dark hero with the headline Resumes, Made To Measure](docs/landing.jpg)
+
 Atelier is a workspace for LaTeX resumes. You keep one master resume and one knowledge base with everything about you. For each job, an AI model writes a tailored version from those two sources, compiles it to PDF, and tells you what it changed. AI agents can use the same data through a built-in MCP server.
 
 **Try it:** https://atelier.hyprdots.workers.dev (sign in with GitHub or Google), or run it on your own computer with the steps below.
 
 ## What it does
+
+![The Atelier workspace: resume list on the left, LaTeX editor in the middle, PDF preview on the right](docs/workspace.png)
 
 - **Master resume.** Edit LaTeX on the left, see the PDF on the right. It saves as you type and recompiles when you stop. Select text in the PDF and the editor jumps to that place in the LaTeX.
 - **Knowledge base.** One page for every project, skill and achievement, in as much detail as you like.
