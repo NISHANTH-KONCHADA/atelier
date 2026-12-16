@@ -14,7 +14,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY server/core server/core
+COPY server/core/errors.ts server/core/signing.ts server/core/base64.ts server/core/
 COPY server/node/tectonic.ts server/node/tectonic.ts
 COPY compiler compiler
 COPY templates/master.tex compiler/warmup/starter.tex
