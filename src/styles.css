@@ -1159,3 +1159,13 @@ textarea {
   font-size: 12px;
   transform: translateX(-50%);
 }
+
+.pdf-link {
+  position: absolute;
+  z-index: 3;
+  border-radius: 2px;
+}
+
+.pdf-link:hover {
+  background: rgba(60, 120, 255, 0.14);
+}

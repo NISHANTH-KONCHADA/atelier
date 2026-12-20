@@ -14,6 +14,7 @@ interface Props {
 
 const PADDING = 16
 const RESIZE_SETTLE_MS = 120
+const SAFE_LINK = /^(https?:|mailto:|tel:)/i
 const WORD_CHARACTER = /[\p{L}\p{N}]/u
 
 let library: Promise<PdfLib> | null = null
@@ -47,11 +48,26 @@ async function renderPage(lib: PdfLib, page: PDFPageProxy, width: number): Promi
   const layer = document.createElement('div')
   layer.className = 'textLayer'
   sheet.append(canvas, layer)
-  const [text] = await Promise.all([
+  const [text, annotations] = await Promise.all([
     page.getTextContent(),
+    page.getAnnotations() as Promise<{ subtype: string; url?: string; rect: number[] }[]>,
     page.render({ canvas, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] }).promise,
   ])
   await new lib.TextLayer({ textContentSource: text, container: layer, viewport }).render()
+  for (const { subtype, url, rect } of annotations) {
+    if (subtype !== 'Link' || !url || !SAFE_LINK.test(url)) continue
+    const [x1, y1] = viewport.convertToViewportPoint(rect[0], rect[1]) as number[]
+    const [x2, y2] = viewport.convertToViewportPoint(rect[2], rect[3]) as number[]
+    const link = document.createElement('a')
+    link.className = 'pdf-link'
+    link.href = url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.title = url
+    link.draggable = false
+    Object.assign(link.style, { left: `${Math.min(x1, x2)}px`, top: `${Math.min(y1, y2)}px`, width: `${Math.abs(x2 - x1)}px`, height: `${Math.abs(y2 - y1)}px` })
+    sheet.append(link)
+  }
   return sheet
 }
 
