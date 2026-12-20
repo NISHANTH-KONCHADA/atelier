@@ -6,7 +6,7 @@ Resumes made to measure.
 
 Atelier is a workspace for LaTeX resumes. You keep one master resume and one knowledge base with everything about you. For each job, an AI model writes a tailored version from those two sources, compiles it to PDF, and tells you what it changed. AI agents can use the same data through a built-in MCP server.
 
-**Try it:** https://atelier.hyprdots.workers.dev (sign in with GitHub or Google), or run it on your own computer with the steps below.
+**Try it:** https://atelier.nkbuilds.live (sign in with GitHub or Google), or run it on your own computer with the steps below.
 
 ## What it does
 
@@ -26,9 +26,9 @@ You bring your own AI key (Google Gemini, OpenAI, OpenRouter, Groq, or any OpenA
 
 | | Hosted | On your computer |
 | --- | --- | --- |
-| App | https://atelier.hyprdots.workers.dev/app | http://localhost:4747/app |
-| Guide | https://atelier.hyprdots.workers.dev/docs | http://localhost:4747/docs |
-| MCP server | https://atelier.hyprdots.workers.dev/mcp | http://localhost:4747/mcp |
+| App | https://atelier.nkbuilds.live/app | http://localhost:4747/app |
+| Guide | https://atelier.nkbuilds.live/docs | http://localhost:4747/docs |
+| MCP server | https://atelier.nkbuilds.live/mcp | http://localhost:4747/mcp |
 
 ## MCP: connecting an agent
 
@@ -41,7 +41,7 @@ Atelier speaks the Model Context Protocol over Streamable HTTP, so any agent tha
 {
   "mcpServers": {
     "atelier": {
-      "url": "https://atelier.hyprdots.workers.dev/mcp",
+      "url": "https://atelier.nkbuilds.live/mcp",
       "transport": "http",
       "headers": { "Authorization": "Bearer atl_your_token" }
     }

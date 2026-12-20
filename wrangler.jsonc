@@ -18,6 +18,8 @@
     }
   ],
   "rules": [{ "type": "Text", "globs": ["**/*.tex"], "fallthrough": true }],
+  "workers_dev": true,
+  "routes": [{ "pattern": "atelier.nkbuilds.live", "custom_domain": true }],
   "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "COMPILER_URL": "https://atelier-compiler.onrender.com",

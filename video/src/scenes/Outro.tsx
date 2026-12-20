@@ -5,7 +5,7 @@ import type { SceneTiming } from '../timing'
 import { Lockup, PIXEL, Stage, usePop } from '../ui'
 
 const TAGLINE = 'Resumes, made to measure.'
-const SITE = 'atelier.hyprdots.workers.dev'
+const SITE = 'atelier.nkbuilds.live'
 const SOURCE = 'github.com/NISHANTH-KONCHADA/atelier'
 const LOCKUP_TOP = 150
 
