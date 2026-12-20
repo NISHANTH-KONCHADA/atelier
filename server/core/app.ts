@@ -1,4 +1,4 @@
-import type { AiSettings, AppInfo, Knowledge, TailorEvent } from '../../shared/types.ts'
+import type { AiSettings, AppInfo, Knowledge, SharedResume, TailorEvent } from '../../shared/types.ts'
 import { chat, listModels } from './ai.ts'
 import { errorMessage, HttpError } from './errors.ts'
 import { compileResume } from './latex.ts'
@@ -6,13 +6,15 @@ import { handleMcp } from './mcp.ts'
 import type { AiConfig, Platform, Store, User } from './platform.ts'
 import { duplicateResume, MASTER_ID, renameFolder, resolveFolder } from './resumes.ts'
 import { tailor } from './tailor.ts'
-import { createToken } from './tokens.ts'
+import { createToken, newSecret } from './tokens.ts'
 
 type Body = Record<string, unknown>
 
 const MAX_BODY_BYTES = 2_000_000
 const MODEL_TEST_TIMEOUT_MS = 25_000
 const MAX_NAME_LENGTH = 80
+const SHARE_ROUTE = /^\/api\/share\/([\w-]{32})(\/pdf)?$/
+const SHARE_GONE = 'This link does not exist or has been turned off'
 const NO_AI: AiSettings = { baseUrl: '', model: '', hasKey: false }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
@@ -73,8 +75,19 @@ async function pdfResponse(store: Store, id: string, download: boolean): Promise
       'Content-Type': 'application/pdf',
       'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${filename}"`,
       'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
     },
   })
+}
+
+async function sharedResponse(platform: Platform, request: Request, url: URL): Promise<Response> {
+  const [, token, wantsPdf] = (request.method === 'GET' && SHARE_ROUTE.exec(url.pathname)) || []
+  const found = token ? await platform.findShare(token) : null
+  if (!found) throw new HttpError(404, SHARE_GONE)
+  const store = platform.storeFor(found.user)
+  if (wantsPdf) return pdfResponse(store, found.id, url.searchParams.has('download'))
+  const shared: SharedResume = { name: (await store.getResume(found.id)).name }
+  return json(200, shared)
 }
 
 function tailorResponse(platform: Platform, store: Store, request: Request, body: Body): Response {
@@ -132,6 +145,16 @@ async function resumeRoute(platform: Platform, store: Store, request: Request, i
       return json(200, await compileResume(platform, store, id))
     case 'GET /pdf':
       return pdfResponse(store, id, query.has('download'))
+    case 'POST /share': {
+      const { hasPdf, shareToken } = await store.getResume(id)
+      if (!hasPdf) throw new HttpError(409, 'Compile this resume first, so there is a PDF to share')
+      const token = shareToken ?? newSecret()
+      if (!shareToken) await store.setShare(id, token)
+      return json(201, { token })
+    }
+    case 'DELETE /share':
+      await store.setShare(id, null)
+      return json(200, { ok: true })
   }
   return null
 }
@@ -208,6 +231,7 @@ export function createApp(platform: Platform): (request: Request) => Promise<Res
     try {
       const url = new URL(request.url)
       if (url.pathname === '/mcp') return await handleMcp(platform, request)
+      if (url.pathname.startsWith('/api/share/')) return await sharedResponse(platform, request, url)
       const user = await platform.userFor(request)
       if (url.pathname === '/api/info' && request.method === 'GET') return json(200, await describe(platform, user, url.origin))
       if (!user) throw new HttpError(401, 'Sign in to continue')

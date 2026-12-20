@@ -80,6 +80,15 @@ export async function findAgent(db: Database, hash: string): Promise<{ user: Use
   }
 }
 
+export async function findShared(db: Database, token: string): Promise<{ user: User; id: string } | null> {
+  const row = await first<UserRow & { resumeId: string }>(
+    db,
+    'SELECT resumes.id AS resumeId, users.id, users.name FROM resumes JOIN users ON users.id = resumes.user_id WHERE resumes.share_token = ?',
+    token,
+  )
+  return row && { user: { id: row.id, name: row.name }, id: row.resumeId }
+}
+
 export async function deleteAccount(db: Database, userId: string): Promise<void> {
   for (const table of USER_TABLES) await db.run(`DELETE FROM ${table} WHERE user_id = ?`, userId)
   await db.run('DELETE FROM users WHERE id = ?', userId)

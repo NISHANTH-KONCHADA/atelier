@@ -24,6 +24,7 @@ interface DocRow extends MetaRow {
   job: string
   notes: string
   has_pdf: number
+  share_token: string | null
 }
 
 const META = 'id, name, company, role, folder, source_id, created_at, updated_at, build'
@@ -73,12 +74,12 @@ export function createCloudStore(db: Database, cipher: Cipher, user: User): Stor
       assertId(id)
       const row = await first<DocRow>(
         db,
-        `SELECT ${META}, tex, base_tex, job, notes, pdf IS NOT NULL AS has_pdf FROM resumes WHERE user_id = ? AND id = ?`,
+        `SELECT ${META}, tex, base_tex, job, notes, share_token, pdf IS NOT NULL AS has_pdf FROM resumes WHERE user_id = ? AND id = ?`,
         uid,
         id,
       )
       if (!row) throw new HttpError(404, 'Resume not found')
-      return { ...toMeta(row), tex: row.tex, baseTex: row.base_tex, jobDescription: row.job, notes: row.notes, hasPdf: row.has_pdf === 1 }
+      return { ...toMeta(row), tex: row.tex, baseTex: row.base_tex, jobDescription: row.job, notes: row.notes, hasPdf: row.has_pdf === 1, shareToken: row.share_token }
     },
 
     async createResume(input) {
@@ -135,6 +136,11 @@ export function createCloudStore(db: Database, cipher: Cipher, user: User): Stor
     async putPdf(id, pdf) {
       if (pdf.length > MAX_PDF_BYTES) throw new HttpError(413, 'The PDF is too large to store')
       await db.run('UPDATE resumes SET pdf = ? WHERE user_id = ? AND id = ?', pdf, uid, id)
+    },
+
+    async setShare(id, token) {
+      assertId(id)
+      if ((await db.run('UPDATE resumes SET share_token = ? WHERE user_id = ? AND id = ?', token, uid, id)) === 0) throw new HttpError(404, 'Resume not found')
     },
 
     async readKnowledge() {

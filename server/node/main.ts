@@ -8,6 +8,7 @@ import {
   addPending,
   createResume,
   ensureMaster,
+  findShare,
   getPdf,
   getResume,
   listPending,
@@ -17,6 +18,7 @@ import {
   removePending,
   removeResume,
   ROOT,
+  setShare,
   updateResume,
   writeKnowledge,
 } from './files.ts'
@@ -52,6 +54,7 @@ const store: Store = {
   removeResume,
   getPdf,
   putPdf,
+  setShare,
   readKnowledge,
   writeKnowledge,
   listPending,
@@ -126,6 +129,10 @@ const platform: Platform = {
   findToken: async (hash) => {
     const token = await findToken(hash)
     return token && { user: LOCAL_USER, token }
+  },
+  findShare: async (token) => {
+    const id = await findShare(token)
+    return id === null ? null : { user: LOCAL_USER, id }
   },
   compile: compileTex,
 }

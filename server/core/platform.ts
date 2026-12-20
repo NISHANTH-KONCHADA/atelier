@@ -52,6 +52,7 @@ export interface Store {
   removeResume(id: string): Promise<void>
   getPdf(id: string): Promise<Bytes | null>
   putPdf(id: string, pdf: Bytes): Promise<void>
+  setShare(id: string, token: string | null): Promise<void>
   readKnowledge(): Promise<string>
   writeKnowledge(text: string): Promise<void>
   listPending(): Promise<PendingEntry[]>
@@ -71,5 +72,6 @@ export interface Platform {
   userFor(request: Request): Promise<User | null>
   storeFor(user: User): Store
   findToken(hash: string): Promise<{ user: User; token: AgentToken } | null>
+  findShare(token: string): Promise<{ user: User; id: string } | null>
   compile(tex: string): Promise<CompileOutput>
 }

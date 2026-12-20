@@ -12,6 +12,7 @@ const RESUMES_DIR = path.join(DATA_DIR, 'resumes')
 const KNOWLEDGE_FILE = path.join(DATA_DIR, 'knowledge.md')
 const INBOX_FILE = path.join(DATA_DIR, 'knowledge-inbox.json')
 const TEMPLATE_FILE = path.join(ROOT, 'templates', 'master.tex')
+const SHARE_FILE = 'share.txt'
 
 const tails = new Map<string, Promise<unknown>>()
 
@@ -74,16 +75,17 @@ export async function listResumes(): Promise<ResumeMeta[]> {
 
 export async function getResume(id: string): Promise<ResumeDoc> {
   const dir = resumeDir(id)
-  const [meta, tex, baseTex, jobDescription, notes, hasPdf] = await Promise.all([
+  const [meta, tex, baseTex, jobDescription, notes, shareToken, hasPdf] = await Promise.all([
     readMeta(id),
     readText(path.join(dir, 'resume.tex')),
     readText(path.join(dir, 'base.tex')),
     readText(path.join(dir, 'job.md')),
     readText(path.join(dir, 'notes.md')),
+    readText(path.join(dir, SHARE_FILE)),
     fs.stat(path.join(dir, 'resume.pdf')).then(() => true, () => false),
   ])
   if (!meta || tex === null) throw new HttpError(404, 'Resume not found')
-  return { ...meta, tex, baseTex, jobDescription: jobDescription ?? '', notes: notes ?? '', hasPdf }
+  return { ...meta, tex, baseTex, jobDescription: jobDescription ?? '', notes: notes ?? '', hasPdf, shareToken: shareToken?.trim() || null }
 }
 
 export async function createResume(input: NewResume): Promise<ResumeMeta> {
@@ -139,6 +141,18 @@ export async function removeResume(id: string): Promise<void> {
 export const getPdf = (id: string): Promise<Bytes | null> => fs.readFile(file(id, 'resume.pdf')).catch(() => null)
 
 export const putPdf = (id: string, pdf: Bytes): Promise<void> => fs.writeFile(file(id, 'resume.pdf'), pdf)
+
+export async function setShare(id: string, token: string | null): Promise<void> {
+  if (!(await readMeta(id))) throw new HttpError(404, 'Resume not found')
+  await (token ? fs.writeFile(file(id, SHARE_FILE), token) : fs.rm(file(id, SHARE_FILE), { force: true }))
+}
+
+export async function findShare(token: string): Promise<string | null> {
+  for (const { id } of await listResumes()) {
+    if ((await readText(file(id, SHARE_FILE)))?.trim() === token) return id
+  }
+  return null
+}
 
 export const readKnowledge = async (): Promise<string> => (await readText(KNOWLEDGE_FILE)) ?? ''
 

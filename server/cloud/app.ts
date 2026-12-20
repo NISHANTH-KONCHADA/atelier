@@ -1,7 +1,7 @@
 import { createApp } from '../core/app.ts'
 import { errorMessage, HttpError } from '../core/errors.ts'
 import type { Platform, User } from '../core/platform.ts'
-import { deleteAccount, endSession, exportAccount, findAgent, sessionUser, signIn, startSession } from './accounts.ts'
+import { deleteAccount, endSession, exportAccount, findAgent, findShared, sessionUser, signIn, startSession } from './accounts.ts'
 import type { Cipher } from './cipher.ts'
 import type { Database } from './database.ts'
 import { authorizeUrl, identify, type Provider } from './oauth.ts'
@@ -44,7 +44,7 @@ export function createCloudApp({ db, cipher, compile, providers, starterTex }: C
     const secret = readCookie(request, SESSION_COOKIE)
     return secret ? sessionUser(db, secret) : null
   }
-  const app = createApp({ accounts: true, engine: 'Tectonic', starterTex, userFor: currentUser, storeFor, findToken: (hash) => findAgent(db, hash), compile })
+  const app = createApp({ accounts: true, engine: 'Tectonic', starterTex, userFor: currentUser, storeFor, findToken: (hash) => findAgent(db, hash), findShare: (token) => findShared(db, token), compile })
 
   async function auth(request: Request, url: URL): Promise<Response> {
     const [, , providerId, step] = url.pathname.split('/')

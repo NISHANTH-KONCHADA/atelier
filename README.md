@@ -18,6 +18,7 @@ Atelier is a workspace for LaTeX resumes. You keep one master resume and one kno
 - **Review.** Each tailored resume keeps the job description, notes on what changed, and a view that highlights the differences from the resume it started from.
 - **More resumes.** Add as many resumes as you like, from the starter template or as a copy of another, and tailor from any of them.
 - **Folders.** Group resumes however you like.
+- **Share links.** On the hosted site, give one resume a public link (`/share/<token>`) that shows its PDF with a download button, no sign-in needed. Only that PDF is public, and you can turn the link off at any time.
 - **Agent access (MCP).** Agents such as Devin, Claude or Cursor can read your knowledge base and resumes, suggest additions, and tailor resumes.
 
 You bring your own AI key (Google Gemini, OpenAI, OpenRouter, Groq, or any OpenAI-compatible endpoint). When you tailor a resume, the job description, the resume you start from and your knowledge base are sent to that provider and nowhere else.

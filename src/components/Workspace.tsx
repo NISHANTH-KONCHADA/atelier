@@ -4,12 +4,14 @@ import { api, errorText, pdfUrl } from '../api'
 import { useAutosave } from '../useAutosave'
 import { BottomPanel, type PanelTab } from './BottomPanel'
 import { Editor, type EditorHandle } from './Editor'
-import { DownloadIcon, ExternalIcon, PlayIcon } from './icons'
+import { DownloadIcon, ExternalIcon, LinkIcon, PlayIcon } from './icons'
 import { Preview } from './Preview'
+import { ShareDialog } from './ShareDialog'
 
 interface Props {
   id: string
   engine: string | null
+  canShare: boolean
   initialTab: PanelTab | null
   onPatch: (id: string, patch: Partial<ResumeMeta>) => void
   onError: (message: string) => void
@@ -25,7 +27,7 @@ function describe(compiling: boolean, edited: boolean, auto: boolean, build: Bui
   return build.ok ? { text: `Compiled in ${(build.ms / 1000).toFixed(1)} s`, tone: '' } : { text: 'Does not compile', tone: 'bad' }
 }
 
-export function Workspace({ id, engine, initialTab, onPatch, onError }: Props) {
+export function Workspace({ id, engine, canShare, initialTab, onPatch, onError }: Props) {
   const [doc, setDoc] = useState<ResumeDoc | null>(null)
   const [name, setName] = useState('')
   const [build, setBuild] = useState<BuildInfo | null>(null)
@@ -35,6 +37,8 @@ export function Workspace({ id, engine, initialTab, onPatch, onError }: Props) {
   const [edited, setEdited] = useState(false)
   const [tab, setTab] = useState(initialTab)
   const [showChanges, setShowChanges] = useState(false)
+  const [shareToken, setShareToken] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false)
   const [auto, setAuto] = useState(() => localStorage.getItem('autoCompile') !== 'off')
   const [preview, setPreview] = useState(() => Number(localStorage.getItem('previewWidth')) || 46)
 
@@ -84,6 +88,7 @@ export function Workspace({ id, engine, initialTab, onPatch, onError }: Props) {
         setDoc(loaded)
         setName(loaded.name)
         setBuild(loaded.build)
+        setShareToken(loaded.shareToken)
         setPdfVersion(loaded.hasPdf ? Date.now() : null)
         if (engine && (!loaded.build?.ok || loaded.build.at < loaded.updatedAt)) void compile(false)
       },
@@ -208,6 +213,11 @@ export function Workspace({ id, engine, initialTab, onPatch, onError }: Props) {
               <a className="icon-button" href={pdf} target="_blank" rel="noreferrer" title="Open in a new tab" aria-label="Open PDF in a new tab">
                 <ExternalIcon />
               </a>
+              {canShare ? (
+                <button type="button" className="button" title={shareToken ? 'This resume has a public link' : 'Create a public link to this PDF'} onClick={() => setSharing(true)}>
+                  <LinkIcon /> {shareToken ? 'Shared' : 'Share'}
+                </button>
+              ) : null}
               <a className="button" href={`${pdf}?download=1`}>
                 <DownloadIcon /> Download
               </a>
@@ -221,6 +231,7 @@ export function Workspace({ id, engine, initialTab, onPatch, onError }: Props) {
           emptyMessage={engine ? 'No PDF yet. Press Compile.' : 'Tectonic is not installed, so PDFs cannot be compiled.'}
         />
       </section>
+      {sharing ? <ShareDialog id={id} token={shareToken} onChange={setShareToken} onClose={() => setSharing(false)} /> : null}
     </main>
   )
 }

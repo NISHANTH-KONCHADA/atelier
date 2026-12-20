@@ -111,3 +111,14 @@ test('a new resume starts from the starter template or from another resume', asy
   assert.equal(stored.sourceId, blank.id)
   assert.equal((await atelier.call('resumes', 'POST', { name: 'X', sourceId: 'nope' })).status, 404)
 })
+
+test('a share link works on a local install and stops when it is turned off', async (t) => {
+  if (!hasEngine) return t.skip('Tectonic is not installed')
+  const { token } = (await atelier.call('resumes/master/share', 'POST')).body
+  assert.equal((await atelier.call('resumes/master')).body.shareToken, token)
+  assert.equal((await atelier.call(`share/${token}`)).body.name, 'Master resume')
+  assert.equal((await atelier.call(`share/${token}/pdf`)).headers.get('content-type'), 'application/pdf')
+  assert.equal((await atelier.call('resumes/master/share', 'DELETE')).status, 200)
+  assert.equal((await atelier.call(`share/${token}/pdf`)).status, 404)
+  assert.equal((await atelier.call('resumes/master')).body.shareToken, null)
+})

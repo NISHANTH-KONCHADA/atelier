@@ -34,6 +34,11 @@ export interface ResumeDoc extends ResumeMeta {
   jobDescription: string
   notes: string
   hasPdf: boolean
+  shareToken: string | null
+}
+
+export interface SharedResume {
+  name: string
 }
 
 export interface AiSettings {

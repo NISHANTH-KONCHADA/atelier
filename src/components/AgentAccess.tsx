@@ -12,7 +12,7 @@ const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short',
 const configFor = (mcpUrl: string, token: string): string =>
   JSON.stringify({ mcpServers: { atelier: { url: mcpUrl, transport: 'http', headers: { Authorization: `Bearer ${token}` } } } }, null, 2)
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {

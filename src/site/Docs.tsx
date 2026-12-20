@@ -68,6 +68,13 @@ const sections = (hosted: boolean): Section[] => [
     ),
   },
   {
+    id: 'share',
+    title: 'Sharing a resume',
+    body: (
+      <p>On the hosted site, press <strong>Share</strong> above the PDF to create a public link to that resume. Anyone with the link can view and download the PDF without signing in, which is what application forms that ask for a resume link need. The link always shows the latest compiled version. Only that PDF is public: its LaTeX, your other resumes and your knowledge base stay private. Press <strong>Shared</strong> and then <strong>Turn off link</strong> to make it stop working; creating a link again gives a new address.</p>
+    ),
+  },
+  {
     id: 'folders',
     title: 'Folders',
     body: (

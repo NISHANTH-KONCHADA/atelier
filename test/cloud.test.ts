@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { deleteAccount, endSession, exportAccount, findAgent, sessionUser, signIn, startSession } from '../server/cloud/accounts.ts'
+import { deleteAccount, endSession, exportAccount, findAgent, findShared, sessionUser, signIn, startSession } from '../server/cloud/accounts.ts'
 import { createCipher, generateCipherKey } from '../server/cloud/cipher.ts'
 import type { Database } from '../server/cloud/database.ts'
 import { createCloudStore } from '../server/cloud/store.ts'
@@ -27,6 +27,7 @@ function appFor(db: Database, store: (user: { id: string; name: string }) => Ret
     userFor: async (request) => sessionUser(db, request.headers.get('cookie')?.replace('session=', '') ?? ''),
     storeFor: store,
     findToken: (hash) => findAgent(db, hash),
+    findShare: (token) => findShared(db, token),
     compile: async () => ({ ok: true, pages: 1, output: '', pdf: PDF }),
   }
   const app = createApp(platform)
@@ -132,4 +133,53 @@ test('documents over the size limits are refused', async () => {
   const { hers } = await setup()
   await assert.rejects(hers.updateResume('master', { tex: 'x'.repeat(200_001) }), { status: 413 })
   await assert.rejects(hers.writeKnowledge('x'.repeat(500_001)), { status: 413 })
+})
+
+test('a share link serves one PDF without a session until it is turned off', async () => {
+  const { db, cipher, alice, bob, hers, his } = await setup()
+  const call = appFor(db, (user) => createCloudStore(db, cipher, user))
+  const [her, him] = [await startSession(db, alice.id), await startSession(db, bob.id)]
+  const share = async (id: string, cookie: string): Promise<string> => (await (await call(`/api/resumes/${id}/share`, cookie, 'POST')).json()).token
+
+  assert.equal((await call('/api/resumes/master/share', her, 'POST')).status, 409)
+  const other = await hers.createResume({ name: 'Other', sourceId: null, tex: 'private tex' })
+  await Promise.all([hers.putPdf('master', PDF), hers.putPdf(other.id, new Uint8Array([9])), his.putPdf('master', new Uint8Array([7]))])
+
+  const token = await share('master', her)
+  assert.match(token, /^[\w-]{32}$/)
+  assert.equal(await share('master', her), token)
+  assert.equal((await hers.getResume('master')).shareToken, token)
+  assert.notEqual(await share('master', him), token)
+
+  const pdf = await call(`/api/share/${token}/pdf`)
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf')
+  assert.deepEqual([...new Uint8Array(await pdf.arrayBuffer())], [...PDF])
+  assert.deepEqual(await (await call(`/api/share/${token}`)).json(), { name: 'Master resume' })
+
+  for (const path of [`/api/share/${token}/tex`, `/api/share/${token}/pdf/x`, `/api/share/${'a'.repeat(32)}/pdf`, '/api/share/', `/api/share/${token.slice(0, 31)}`]) {
+    assert.equal((await call(path)).status, 404, path)
+  }
+  assert.equal((await call(`/api/share/${token}/pdf`, undefined, 'POST')).status, 404)
+  for (const path of ['/api/resumes', '/api/knowledge', `/api/resumes/${other.id}/pdf`, '/api/resumes/master']) {
+    assert.equal((await call(path)).status, 401, path)
+  }
+
+  assert.equal((await call('/api/resumes/master/share', him, 'DELETE')).status, 200)
+  assert.equal((await call(`/api/resumes/${other.id}/share`, him, 'POST')).status, 404)
+  assert.equal((await call(`/api/share/${token}/pdf`)).status, 200)
+
+  assert.equal((await call('/api/resumes/master/share', her, 'DELETE')).status, 200)
+  assert.equal((await call(`/api/share/${token}/pdf`)).status, 404)
+  assert.equal((await call(`/api/share/${token}`)).status, 404)
+  assert.notEqual(await share('master', her), token)
+  assert.equal((await call(`/api/share/${token}/pdf`)).status, 404)
+
+  const second = await share(other.id, her)
+  assert.equal((await call(`/api/share/${second}/pdf`)).status, 200)
+  await hers.removeResume(other.id)
+  assert.equal((await call(`/api/share/${second}/pdf`)).status, 404)
+
+  const last = await share('master', her)
+  await deleteAccount(db, alice.id)
+  assert.equal((await call(`/api/share/${last}/pdf`)).status, 404)
 })

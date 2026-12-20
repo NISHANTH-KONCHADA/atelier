@@ -131,6 +131,7 @@ export function App() {
           key={activeId}
           id={activeId}
           engine={info.engine}
+          canShare={info.accounts}
           initialTab={fresh === activeId ? 'notes' : null}
           onPatch={patch}
           onError={setToast}

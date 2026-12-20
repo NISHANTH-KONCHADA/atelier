@@ -1306,3 +1306,57 @@
   width: 16px;
   height: 16px;
 }
+
+.share {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.share-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.share-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font-family: var(--pixel);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.share-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.share-body .pdf-view {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.share-body .empty a {
+  color: inherit;
+}
+
+.share-brand svg {
+  color: #2a2a2e;
+}

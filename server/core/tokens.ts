@@ -11,9 +11,10 @@ export async function hashToken(token: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))))
 }
 
+export const newSecret = (): string => btoa(String.fromCharCode(...random(24))).replace(/\+/g, '-').replace(/\//g, '_')
+
 export async function createToken(store: Store, name: string): Promise<{ token: string; info: AgentToken }> {
-  const secret = btoa(String.fromCharCode(...random(24))).replace(/\+/g, '-').replace(/\//g, '_')
-  const token = `atl_${secret}`
+  const token = `atl_${newSecret()}`
   const info: AgentToken = {
     id: hex(random(6)),
     name: name.trim().slice(0, MAX_NAME_LENGTH) || 'Agent',
