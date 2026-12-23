@@ -40,7 +40,12 @@ export function SiteFooter() {
         <LogoMark /> Atelier
       </span>
       <span>Resumes made to measure. Open source under the MIT license.</span>
-      <Link href="/docs">Docs</Link>
+      <span className="site-links">
+        <a href="https://github.com/NISHANTH-KONCHADA/atelier" target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+        <Link href="/docs">Docs</Link>
+      </span>
     </footer>
   )
 }

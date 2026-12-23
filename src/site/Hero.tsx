@@ -73,6 +73,18 @@ export function Hero({ start, startLabel }: Props) {
         <Link href={start} className="cta anim" style={delay(0.4)}>
           {startLabel}
         </Link>
+        <a
+          className="hero-github anim"
+          style={delay(0.5)}
+          href="https://github.com/NISHANTH-KONCHADA/atelier"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d={BRAND_PATHS.GitHub} />
+          </svg>
+          GitHub
+        </a>
       </div>
       <ul className="stats">
         {STATS.map((stat, index) => (

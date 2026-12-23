@@ -448,6 +448,27 @@
   margin-top: clamp(20px, 3.4vh, 32px);
 }
 
+.hero-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.hero-github svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hero-github:hover {
+  color: var(--text);
+}
+
 .stats {
   position: relative;
   display: grid;
@@ -905,6 +926,11 @@
 
 .site-footer span:nth-child(2) {
   flex: 1;
+}
+
+.site-links {
+  display: inline-flex;
+  gap: 18px;
 }
 
 .sign-in {
