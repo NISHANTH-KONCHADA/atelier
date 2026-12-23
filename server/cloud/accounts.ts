@@ -17,7 +17,7 @@ interface AgentRow extends Row, AgentToken {
 const SESSION_MS = 30 * 86_400_000
 const LAST_USED_RESOLUTION_MS = 60_000
 const MAX_NAME_LENGTH = 80
-const USER_TABLES = ['sessions', 'tokens', 'pending', 'resumes']
+const USER_TABLES = ['sessions', 'tokens', 'pending', 'resumes', 'password_resets']
 
 const newSecret = (): string => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 

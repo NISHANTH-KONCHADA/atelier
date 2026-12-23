@@ -5,7 +5,7 @@ import { deleteAccount, endSession, exportAccount, findAgent, findShared, sessio
 import type { Cipher } from './cipher.ts'
 import type { Database } from './database.ts'
 import { authorizeUrl, identify, type Provider } from './oauth.ts'
-import { attemptKey, checkPassword, clearFailures, normalizeEmail, passwordLocked, passwordUser, recordFailure, signUpPassword } from './passwords.ts'
+import { attemptKey, checkPassword, clearFailures, createReset, normalizeEmail, passwordAccount, passwordLocked, passwordUser, recordFailure, resetPassword, signUpPassword } from './passwords.ts'
 import { createCloudStore } from './store.ts'
 
 export interface CloudConfig {
@@ -14,6 +14,7 @@ export interface CloudConfig {
   compile: Platform['compile']
   providers: Provider[]
   starterTex: string
+  sendResetEmail?: (to: string, link: string) => Promise<void>
 }
 
 const SESSION_COOKIE = 'atelier_session'
@@ -39,7 +40,7 @@ function redirect(location: string, cookies: string[]): Response {
   return new Response(null, { status: 302, headers })
 }
 
-export function createCloudApp({ db, cipher, compile, providers, starterTex }: CloudConfig): (request: Request) => Promise<Response> {
+export function createCloudApp({ db, cipher, compile, providers, starterTex, sendResetEmail }: CloudConfig): (request: Request) => Promise<Response> {
   const storeFor = (user: User) => createCloudStore(db, cipher, user)
   const currentUser = async (request: Request): Promise<User | null> => {
     const secret = readCookie(request, SESSION_COOKIE)
@@ -74,20 +75,21 @@ export function createCloudApp({ db, cipher, compile, providers, starterTex }: C
   }
 
   async function passwordAuth(request: Request, url: URL, step: string | undefined): Promise<Response> {
-    let body: { email?: unknown; name?: unknown; password?: unknown }
+    let body: { email?: unknown; name?: unknown; password?: unknown; token?: unknown }
     try {
       body = await request.json()
     } catch {
       throw new HttpError(400, 'That request could not be read')
     }
-    const email = normalizeEmail(body?.email)
     const openSession = async (userId: string) => json(200, { ok: true }, { 'Set-Cookie': setCookie(url, SESSION_COOKIE, await startSession(db, userId), SESSION_SECONDS) })
     if (step === 'signup') {
+      const email = normalizeEmail(body?.email)
       const name = typeof body?.name === 'string' ? body.name : ''
       const user = await signUpPassword(db, email, name, checkPassword(body?.password), starterTex)
       return openSession(user.id)
     }
     if (step === 'login') {
+      const email = normalizeEmail(body?.email)
       const key = await attemptKey(request.headers.get('cf-connecting-ip') ?? 'local', email)
       if (await passwordLocked(db, key)) throw new HttpError(429, 'Too many attempts. Try again in a few minutes.')
       const password = typeof body?.password === 'string' ? body.password : ''
@@ -97,6 +99,32 @@ export function createCloudApp({ db, cipher, compile, providers, starterTex }: C
         throw new HttpError(401, 'Wrong email or password')
       }
       await clearFailures(db, key)
+      return openSession(user.id)
+    }
+    if (step === 'forgot') {
+      const key = await attemptKey(request.headers.get('cf-connecting-ip') ?? 'local', 'password-reset')
+      if (await passwordLocked(db, key)) throw new HttpError(429, 'Too many attempts. Try again in a few minutes.')
+      await recordFailure(db, key)
+      let email = ''
+      try {
+        email = normalizeEmail(body?.email)
+      } catch {}
+      if (email && sendResetEmail) {
+        const account = await passwordAccount(db, email)
+        if (account) {
+          const link = `${url.origin}/login?reset=${await createReset(db, account.id)}`
+          await sendResetEmail(email, link).then(
+            () => clearFailures(db, key),
+            (error) => console.error('The password reset email could not be sent', error),
+          )
+        }
+      }
+      return json(200, { ok: true })
+    }
+    if (step === 'reset') {
+      const token = typeof body?.token === 'string' ? body.token : ''
+      const user = await resetPassword(db, token, checkPassword(body?.password))
+      if (!user) throw new HttpError(400, 'That reset link is invalid or has expired. Request a new one.')
       return openSession(user.id)
     }
     throw new HttpError(404, 'Not found')

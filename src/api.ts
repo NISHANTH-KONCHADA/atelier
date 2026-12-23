@@ -49,6 +49,8 @@ export const api = {
   providers: () => fetch('/auth/providers').then((response) => response.json() as Promise<string[]>),
   passwordSignup: (input: { email: string; name: string; password: string }) => passwordRequest('signup', input),
   passwordLogin: (input: { email: string; password: string }) => passwordRequest('login', input),
+  passwordForgot: (input: { email: string }) => passwordRequest('forgot', input),
+  passwordReset: (input: { token: string; password: string }) => passwordRequest('reset', input),
   signOut: () => fetch('/auth/logout', { method: 'POST' }),
   deleteAccount: () => request<{ ok: true }>('account', 'DELETE'),
   list: () => request<ResumeMeta[]>('resumes'),

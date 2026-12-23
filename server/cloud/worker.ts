@@ -25,6 +25,7 @@ interface Env {
   GITHUB_CLIENT_SECRET?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  RESEND_API_KEY?: string
 }
 
 let app: Promise<(request: Request) => Promise<Response>> | null = null
@@ -44,6 +45,22 @@ async function build(env: Env): Promise<(request: Request) => Promise<Response>>
       ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? [google(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)] : []),
     ],
     starterTex,
+    sendResetEmail: env.RESEND_API_KEY
+      ? async (to, link) => {
+          const response = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              from: 'Atelier <atelier@nkbuilds.live>',
+              to: [to],
+              subject: 'Reset your Atelier password',
+              text: `Someone asked to reset the password for this Atelier account.\n\nOpen this link within one hour to choose a new password:\n${link}\n\nIf this was not you, ignore this email; your password stays the same.`,
+              html: `<p>Someone asked to reset the password for this Atelier account.</p><p><a href="${link}">Choose a new password</a> (the link works for one hour).</p><p>If this was not you, ignore this email; your password stays the same.</p>`,
+            }),
+          })
+          if (!response.ok) throw new Error(`Resend answered ${response.status}`)
+        }
+      : undefined,
   })
 }
 

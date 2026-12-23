@@ -1,6 +1,7 @@
 import type { User } from '../core/platform.ts'
 import { HttpError } from '../core/errors.ts'
 import { MASTER_ID } from '../core/resumes.ts'
+import { hashToken } from '../core/tokens.ts'
 import { first, type Database, type Row } from './database.ts'
 
 const ITERATIONS = 100_000
@@ -9,6 +10,7 @@ const SALT_BYTES = 16
 const WINDOW_MS = 15 * 60_000
 const MAX_FAILURES = 8
 const LOCK_MS = 15 * 60_000
+const RESET_MS = 60 * 60_000
 const MAX_EMAIL = 254
 const MIN_PASSWORD = 8
 const MAX_PASSWORD = 200
@@ -130,6 +132,31 @@ export async function clearFailures(db: Database, key: string): Promise<void> {
 export async function passwordUser(db: Database, email: string, password: string): Promise<User | null> {
   const row = await first<CredentialRow>(db, "SELECT id, name, password_hash FROM users WHERE provider = 'password' AND subject = ?", email)
   if (!row?.password_hash || !(await verifyPassword(password, row.password_hash))) return null
+  return { id: row.id, name: row.name }
+}
+
+export async function passwordAccount(db: Database, email: string): Promise<User | null> {
+  const row = await first<CredentialRow>(db, "SELECT id, name FROM users WHERE provider = 'password' AND subject = ?", email)
+  return row && { id: row.id, name: row.name }
+}
+
+export async function createReset(db: Database, userId: string): Promise<string> {
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  await db.run('INSERT INTO password_resets (hash, user_id, expires_at) VALUES (?, ?, ?)', await hashToken(token), userId, new Date(Date.now() + RESET_MS).toISOString())
+  return token
+}
+
+export async function resetPassword(db: Database, token: string, password: string): Promise<User | null> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null
+  const row = await first<CredentialRow & { expires_at: string }>(
+    db,
+    'SELECT users.id, users.name, password_resets.expires_at FROM password_resets JOIN users ON users.id = password_resets.user_id WHERE password_resets.hash = ?',
+    await hashToken(token),
+  )
+  if (!row || Date.parse(row.expires_at) < Date.now()) return null
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', await hashPassword(password), row.id)
+  await db.run('DELETE FROM password_resets WHERE hash = ?', await hashToken(token))
+  await db.run('DELETE FROM sessions WHERE user_id = ?', row.id)
   return { id: row.id, name: row.name }
 }
 
