@@ -963,6 +963,78 @@
   color: var(--muted);
 }
 
+.pw-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.pw-divider::before,
+.pw-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.pw-form {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.pw-form input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.pw-form input::placeholder {
+  color: var(--faint);
+}
+
+.pw-form input:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.pw-form .notice {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 13px;
+}
+
+.pw-form .notice.bad {
+  background: rgba(255, 90, 90, 0.12);
+  color: #ff9d9d;
+}
+
+.pw-toggle {
+  justify-self: center;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pw-toggle:hover {
+  color: var(--text);
+}
+
 .docs {
   display: grid;
   grid-template-columns: 210px minmax(0, 720px);

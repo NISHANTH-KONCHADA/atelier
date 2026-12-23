@@ -5,6 +5,7 @@ import { deleteAccount, endSession, exportAccount, findAgent, findShared, sessio
 import type { Cipher } from './cipher.ts'
 import type { Database } from './database.ts'
 import { authorizeUrl, identify, type Provider } from './oauth.ts'
+import { attemptKey, checkPassword, clearFailures, normalizeEmail, passwordLocked, passwordUser, recordFailure, signUpPassword } from './passwords.ts'
 import { createCloudStore } from './store.ts'
 
 export interface CloudConfig {
@@ -54,6 +55,7 @@ export function createCloudApp({ db, cipher, compile, providers, starterTex }: C
       if (secret) await endSession(db, secret)
       return json(200, { ok: true }, { 'Set-Cookie': setCookie(url, SESSION_COOKIE, '', 0) })
     }
+    if (providerId === 'password' && request.method === 'POST') return await passwordAuth(request, url, step)
     const provider = providers.find((candidate) => candidate.id === providerId)
     if (!provider || request.method !== 'GET') throw new HttpError(404, 'Not found')
     const callback = `${url.origin}/auth/${provider.id}/callback`
@@ -69,6 +71,35 @@ export function createCloudApp({ db, cipher, compile, providers, starterTex }: C
     if (!identity) return redirect('/login?failed=1', [forgetState])
     const user = await signIn(db, provider.id, identity.subject, identity.name, starterTex)
     return redirect('/app', [forgetState, setCookie(url, SESSION_COOKIE, await startSession(db, user.id), SESSION_SECONDS)])
+  }
+
+  async function passwordAuth(request: Request, url: URL, step: string | undefined): Promise<Response> {
+    let body: { email?: unknown; name?: unknown; password?: unknown }
+    try {
+      body = await request.json()
+    } catch {
+      throw new HttpError(400, 'That request could not be read')
+    }
+    const email = normalizeEmail(body?.email)
+    const openSession = async (userId: string) => json(200, { ok: true }, { 'Set-Cookie': setCookie(url, SESSION_COOKIE, await startSession(db, userId), SESSION_SECONDS) })
+    if (step === 'signup') {
+      const name = typeof body?.name === 'string' ? body.name : ''
+      const user = await signUpPassword(db, email, name, checkPassword(body?.password), starterTex)
+      return openSession(user.id)
+    }
+    if (step === 'login') {
+      const key = await attemptKey(request.headers.get('cf-connecting-ip') ?? 'local', email)
+      if (await passwordLocked(db, key)) throw new HttpError(429, 'Too many attempts. Try again in a few minutes.')
+      const password = typeof body?.password === 'string' ? body.password : ''
+      const user = await passwordUser(db, email, password)
+      if (!user) {
+        await recordFailure(db, key)
+        throw new HttpError(401, 'Wrong email or password')
+      }
+      await clearFailures(db, key)
+      return openSession(user.id)
+    }
+    throw new HttpError(404, 'Not found')
   }
 
   async function account(request: Request, url: URL): Promise<Response> {

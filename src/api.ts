@@ -33,9 +33,22 @@ export const pdfUrl = (id: string): string => `/api/resumes/${id}/pdf`
 
 export const errorText = (error: unknown): string => (error instanceof Error ? error.message : 'Something went wrong')
 
+const passwordRequest = async (step: 'signup' | 'login', body: unknown): Promise<{ ok: true }> => {
+  const response = await fetch(`/auth/password/${step}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(data?.error ?? `Request failed (${response.status})`)
+  return data
+}
+
 export const api = {
   info: () => request<AppInfo>('info'),
   providers: () => fetch('/auth/providers').then((response) => response.json() as Promise<string[]>),
+  passwordSignup: (input: { email: string; name: string; password: string }) => passwordRequest('signup', input),
+  passwordLogin: (input: { email: string; password: string }) => passwordRequest('login', input),
   signOut: () => fetch('/auth/logout', { method: 'POST' }),
   deleteAccount: () => request<{ ok: true }>('account', 'DELETE'),
   list: () => request<ResumeMeta[]>('resumes'),

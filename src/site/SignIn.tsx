@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { api, errorText } from '../api'
 import { LogoMark } from '../components/icons'
 import { Link, navigate } from '../router'
 import './site.css'
@@ -35,8 +35,69 @@ function Body({ state, failed }: { state: State; failed: boolean }) {
           Continue with {NAMES[provider] ?? provider}
         </a>
       ))}
-      {state.providers.length === 0 ? <p className="notice">Sign-in is not set up on this site yet.</p> : null}
+      {state.providers.length > 0 ? (
+        <p className="pw-divider">
+          <span>or</span>
+        </p>
+      ) : null}
+      <PasswordForm />
     </>
+  )
+}
+
+function PasswordForm() {
+  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      if (mode === 'up') await api.passwordSignup({ email, name, password })
+      else await api.passwordLogin({ email, password })
+      navigate('/app', true)
+    } catch (problem) {
+      setError(errorText(problem))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="pw-form" onSubmit={submit}>
+      <input type="email" required autoComplete="email" placeholder="Email" aria-label="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
+      {mode === 'up' ? (
+        <input type="text" autoComplete="name" placeholder="Name (optional)" aria-label="Name" value={name} onChange={(event) => setName(event.target.value)} />
+      ) : null}
+      <input
+        type="password"
+        required
+        minLength={mode === 'up' ? 8 : undefined}
+        autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
+        placeholder={mode === 'up' ? 'Password (8+ characters)' : 'Password'}
+        aria-label="Password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      {error ? <p className="notice bad">{error}</p> : null}
+      <button type="submit" className="button primary large wide" disabled={busy}>
+        {busy ? 'One moment' : mode === 'up' ? 'Create account' : 'Sign in'}
+      </button>
+      <button
+        type="button"
+        className="pw-toggle"
+        onClick={() => {
+          setMode(mode === 'up' ? 'in' : 'up')
+          setError('')
+        }}
+      >
+        {mode === 'up' ? 'Have an account? Sign in' : 'New here? Create an account'}
+      </button>
+    </form>
   )
 }
 
